@@ -11,12 +11,28 @@
     })
 </script>
 
-<h1>Animes populares</h1>
-<div>
+<h1 class="title">Animes populares</h1>
+<div class="grid-container">
     {#each animes as anime}
-        <div>
+        <div class="card">
             <img src={anime.images.jpg.image_url} alt={anime.title}>
-            <h2>{anime.title}</h2>
+            <h2 class="anime-title">{anime.title}</h2>
         </div>
     {/each}
 </div>
+
+<style>
+    .title{
+        text-align: center;
+        color: blueviolet;
+    }
+
+    .grid-container{
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+
+    .card{
+        background: white;
+    }
+</style>
