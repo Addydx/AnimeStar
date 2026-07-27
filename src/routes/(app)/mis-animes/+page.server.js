@@ -2,8 +2,11 @@ import { fail } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { userAnimeList } from '$lib/server/db/schema';
-import { getAnimesByIds, searchAnime } from '$lib/services/jikan';
+import { getAnimesByIds, getAnimeGenres, searchAnime } from '$lib/services/jikan';
 import { ANIME_STATUSES, ANIME_STATUS_VALUES } from '$lib/anime-status';
+import { ANIME_TYPES, AIRING_STATUSES, ORDER_OPTIONS } from '$lib/anime-filters';
+
+const RESULTS_PER_PAGE = 12;
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ parent, url }) {
@@ -23,23 +26,83 @@ export async function load({ parent, url }) {
 		.filter((item) => item.anime);
 
 	const query = url.searchParams.get('q')?.trim() ?? '';
+	const selectedGenres = url.searchParams
+		.getAll('genres')
+		.map(Number)
+		.filter((n) => Number.isInteger(n) && n > 0);
+	const type = ANIME_TYPES.includes(url.searchParams.get('type') ?? '')
+		? url.searchParams.get('type')
+		: '';
+	const status = AIRING_STATUSES.includes(url.searchParams.get('status') ?? '')
+		? url.searchParams.get('status')
+		: '';
+	const orderBy = ORDER_OPTIONS.some((o) => o.value === url.searchParams.get('order_by'))
+		? url.searchParams.get('order_by')
+		: '';
+	const sort = url.searchParams.get('sort') === 'asc' ? 'asc' : 'desc';
+	const minScoreRaw = Number(url.searchParams.get('min_score'));
+	const minScore = minScoreRaw > 0 && minScoreRaw <= 10 ? minScoreRaw : undefined;
+	const yearRaw = Number(url.searchParams.get('year'));
+	const year = yearRaw >= 1917 && yearRaw <= 2100 ? yearRaw : undefined;
+	const page = Math.max(1, Math.trunc(Number(url.searchParams.get('page'))) || 1);
+
+	const hasFilters = Boolean(
+		query || selectedGenres.length || type || status || orderBy || minScore || year
+	);
+
 	let searchResults = [];
 	let searchError = '';
-	if (query) {
+	let pagination = null;
+	if (hasFilters) {
 		try {
-			searchResults = await searchAnime(query);
+			const result = await searchAnime({
+				query,
+				genres: selectedGenres,
+				type,
+				status,
+				orderBy,
+				sort,
+				minScore,
+				year,
+				page,
+				limit: RESULTS_PER_PAGE
+			});
+			searchResults = result.animes;
+			pagination = result.pagination;
 		} catch (err) {
 			searchError = err instanceof Error ? err.message : String(err);
 		}
+	}
+
+	let genres = [];
+	let genresError = '';
+	try {
+		genres = await getAnimeGenres();
+	} catch (err) {
+		genresError = err instanceof Error ? err.message : String(err);
 	}
 
 	return {
 		myAnimeList,
 		errors,
 		query,
+		selectedGenres,
+		type,
+		status,
+		orderBy,
+		sort,
+		minScore: minScore ?? '',
+		year: year ?? '',
+		page,
 		searchResults,
 		searchError,
-		statuses: ANIME_STATUSES
+		pagination,
+		genres,
+		genresError,
+		statuses: ANIME_STATUSES,
+		animeTypes: ANIME_TYPES,
+		airingStatuses: AIRING_STATUSES,
+		orderOptions: ORDER_OPTIONS
 	};
 }
 

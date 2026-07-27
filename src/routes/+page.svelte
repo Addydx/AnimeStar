@@ -43,7 +43,7 @@
 					{/if}
 				</div>
 				<div class="sleeve-body">
-					<h2>{anime.title}</h2>
+					<h2><a href="/anime/{anime.mal_id}">{anime.title}</a></h2>
 					<dl class="counter-strip">
 						<div>
 							<dt>Eps</dt>
@@ -170,9 +170,17 @@
 		font-family: var(--font-body);
 		font-weight: 600;
 		font-size: 1rem;
-		color: var(--ink-text);
 		margin: 0;
 		line-height: 1.3;
+	}
+
+	.sleeve-body h2 a {
+		color: var(--ink-text);
+		text-decoration: none;
+	}
+
+	.sleeve-body h2 a:hover {
+		text-decoration: underline;
 	}
 
 	.counter-strip {
