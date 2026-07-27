@@ -10,15 +10,25 @@
 </svelte:head>
 
 <div class="app">
-	<nav>
-		<a href="/">Home</a>
-		{#if data.session?.user}
-			<a href="/mis-animes">Mi Lista</a>
-			<a href="/auth/signout">Cerrar sesión ({data.session.user.name ?? data.session.user.email})</a>
-		{:else}
-			<a href="/auth/signin">Iniciar sesión con Google</a>
-		{/if}
-	</nav>
+	<header class="counter">
+		<a href="/" class="wordmark">
+			<span class="wordmark-main">AnimeStar</span>
+			<span class="wordmark-eyebrow">Catalog &amp; Checkout</span>
+		</a>
+
+		<nav>
+			<a href="/">Browse</a>
+			{#if data.session?.user}
+				<a href="/mis-animes">My Catalog Card</a>
+				<a href="/auth/signout" class="stub">
+					Sign out
+					<span class="stub-name">{data.session.user.name ?? data.session.user.email}</span>
+				</a>
+			{:else}
+				<a href="/signin" class="stub stub-accent">Get a Catalog Card</a>
+			{/if}
+		</nav>
+	</header>
 
 	<main>
 		{@render children()}
@@ -26,35 +36,147 @@
 </div>
 
 <style>
+	:global(:root) {
+		--ink-900: #16233f;
+		--ink-800: #1e2f52;
+		--ink-700: #2a3f68;
+		--paper-100: #f1e8d2;
+		--paper-200: #e4d7b4;
+		--paper-300: #d3c397;
+		--stamp-red: #b23a32;
+		--stamp-red-dim: #8f2e28;
+		--stamp-teal: #2f6f63;
+		--stamp-mustard: #c08829;
+		--ink-text: #1b2a4a;
+		--parchment: #efe6cd;
+		--parchment-dim: #b9ac8c;
+
+		--font-display: 'Staatliches', sans-serif;
+		--font-body: 'IBM Plex Sans', system-ui, sans-serif;
+		--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+	}
+
 	:global(body) {
 		margin: 0;
-		font-family: 'Inter', sans-serif;
-		background-color: #11111b;
-		color: #cdd6f4;
+		font-family: var(--font-body);
+		background-color: var(--ink-900);
+		color: var(--parchment);
+	}
+
+	:global(h1),
+	:global(h2),
+	:global(h3) {
+		font-family: var(--font-display);
+		font-weight: 400;
+		letter-spacing: 0.02em;
+	}
+
+	.app {
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.counter {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 18px 28px;
+		background: var(--ink-800);
+		border-bottom: 3px solid var(--stamp-mustard);
+		background-image: linear-gradient(
+			to right,
+			transparent 0,
+			transparent 6px,
+			var(--ink-900) 6px,
+			var(--ink-900) 8px
+		);
+		background-repeat: repeat-x;
+		background-position: bottom;
+		background-size: 14px 3px;
+	}
+
+	.wordmark {
+		display: flex;
+		flex-direction: column;
+		text-decoration: none;
+		line-height: 1;
+	}
+
+	.wordmark-main {
+		font-family: var(--font-display);
+		font-size: 2rem;
+		color: var(--parchment);
+		letter-spacing: 0.03em;
+	}
+
+	.wordmark-eyebrow {
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+		color: var(--stamp-mustard);
+		margin-top: 4px;
 	}
 
 	nav {
 		display: flex;
-		gap: 20px;
-		padding: 20px;
-		background-color: #181825;
-		border-bottom: 1px solid #313244;
-		justify-content: center;
+		align-items: center;
+		gap: 24px;
+		flex-wrap: wrap;
 	}
 
 	nav a {
-		color: #cdd6f4;
+		color: var(--parchment);
 		text-decoration: none;
-		font-weight: bold;
-		font-size: 1.1rem;
-		transition: color 0.2s;
+		font-weight: 600;
+		font-size: 0.95rem;
+		padding-bottom: 4px;
+		border-bottom: 2px solid transparent;
+		transition:
+			color 0.15s,
+			border-color 0.15s;
 	}
 
 	nav a:hover {
-		color: #89b4fa;
+		color: var(--stamp-mustard);
+		border-bottom-color: var(--stamp-mustard);
+	}
+
+	.stub {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 2px;
+		line-height: 1.1;
+	}
+
+	.stub-name {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		font-weight: 400;
+		color: var(--parchment-dim);
+	}
+
+	.stub-accent {
+		color: var(--stamp-red);
+	}
+
+	.stub-accent:hover {
+		color: var(--stamp-mustard);
 	}
 
 	main {
-		padding: 20px;
+		flex: 1;
+		padding: 40px 28px 60px;
+	}
+
+	@media (max-width: 600px) {
+		.counter {
+			flex-direction: column;
+			align-items: flex-start;
+		}
 	}
 </style>

@@ -7,6 +7,9 @@ import { users } from '$lib/server/db/schema';
 export const { handle, signIn, signOut } = SvelteKitAuth({
 	providers: [Google],
 	trustHost: true,
+	pages: {
+		signIn: '/signin'
+	},
 	callbacks: {
 		async jwt({ token, profile }) {
 			if (profile?.sub) {

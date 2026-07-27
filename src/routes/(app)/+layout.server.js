@@ -4,7 +4,7 @@ import { redirect } from '@sveltejs/kit';
 export async function load({ url, parent }) {
 	const { session } = await parent();
 	if (!session?.user) {
-		redirect(303, `/auth/signin?callbackUrl=${encodeURIComponent(url.pathname)}`);
+		redirect(303, `/signin?callbackUrl=${encodeURIComponent(url.pathname)}`);
 	}
 	return { session };
 }
