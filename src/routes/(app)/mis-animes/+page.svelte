@@ -7,8 +7,8 @@
 
 <div class="container">
 	<header>
-		<h1>My Anime List</h1>
-		<p>A collection of animes I've watched.</p>
+		<h1>Mi Lista</h1>
+		<p>Los animes que has añadido a tu cuenta.</p>
 	</header>
 
 	{#if data.errors?.length}
@@ -18,7 +18,7 @@
 	{/if}
 
 	{#if data.animes.length === 0}
-		<p class="empty">No animes found. Add some IDs to <code>src/lib/data/my_animes.json</code>!</p>
+		<p class="empty">No animes found. Add some from the anime detail page!</p>
 	{:else}
 		<div class="grid">
 			{#each data.animes as anime (anime.mal_id)}
@@ -62,12 +62,5 @@
 		color: #f38ba8;
 		font-size: 1.2rem;
 		margin-top: 50px;
-	}
-
-	code {
-		background: #313244;
-		padding: 4px 8px;
-		border-radius: 4px;
-		font-family: monospace;
 	}
 </style>

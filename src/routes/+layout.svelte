@@ -1,7 +1,8 @@
 <script>
 	import favicon from '$lib/assets/favicon.svg';
 
-	let { children } = $props();
+	/** @type {{ children: import('svelte').Snippet, data: import('./$types').LayoutData }} */
+	let { children, data } = $props();
 </script>
 
 <svelte:head>
@@ -11,7 +12,12 @@
 <div class="app">
 	<nav>
 		<a href="/">Home</a>
-		<a href="/animes">My Animes</a>
+		{#if data.session?.user}
+			<a href="/mis-animes">Mi Lista</a>
+			<a href="/auth/signout">Cerrar sesión ({data.session.user.name ?? data.session.user.email})</a>
+		{:else}
+			<a href="/auth/signin">Iniciar sesión con Google</a>
+		{/if}
 	</nav>
 
 	<main>
