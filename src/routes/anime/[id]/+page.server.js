@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { getAnimeById, JikanError } from '$lib/services/jikan';
+import { getAnimeFullById, JikanError } from '$lib/services/jikan';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ params }) {
@@ -9,7 +9,7 @@ export async function load({ params }) {
 	}
 
 	try {
-		const anime = await getAnimeById(id);
+		const anime = await getAnimeFullById(id);
 		return { anime };
 	} catch (err) {
 		if (err instanceof JikanError && err.status === 404) {

@@ -59,6 +59,18 @@
 
 			<p class="synopsis">{anime.synopsis ?? 'No synopsis on file.'}</p>
 
+			{#if anime.trailer?.embed_url}
+				<div class="trailer">
+					<iframe
+						src={anime.trailer.embed_url}
+						title="{anime.title} trailer"
+						loading="lazy"
+						allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+						allowfullscreen
+					></iframe>
+				</div>
+			{/if}
+
 			<dl class="meta">
 				{#if anime.studios?.length}
 					<div>
@@ -236,6 +248,24 @@
 		color: var(--ink-text);
 		line-height: 1.6;
 		margin-bottom: 20px;
+	}
+
+	.trailer {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		margin-bottom: 20px;
+		border-radius: 4px;
+		overflow: hidden;
+		box-shadow: 0 0 0 2px var(--color-purple);
+	}
+
+	.trailer iframe {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
 	}
 
 	.meta {

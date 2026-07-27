@@ -115,11 +115,19 @@ async function jikanFetch(path, options) {
 }
 
 /**
- * Fetch the current top/popular anime.
+ * Fetch the current top/popular anime, ranked by popularity.
  * @returns {Promise<any[]>}
  */
 export function getPopularAnime() {
-	return jikanFetch('/top/anime');
+	return jikanFetch('/top/anime?filter=bypopularity', { ttlMs: 30 * 60_000 });
+}
+
+/**
+ * Fetch anime currently airing this season, for the "Del momento" home section.
+ * @returns {Promise<any[]>}
+ */
+export function getSeasonNow() {
+	return jikanFetch('/seasons/now', { ttlMs: 30 * 60_000 });
 }
 
 /**
@@ -131,6 +139,16 @@ export function getPopularAnime() {
  */
 export function getAnimeById(id) {
 	return jikanFetch(`/anime/${id}`, { ttlMs: 10 * 60_000 });
+}
+
+/**
+ * Fetch the full anime record (adds relations, theme songs, trailer, external
+ * links) for the anime detail page.
+ * @param {number} id
+ * @returns {Promise<any>}
+ */
+export function getAnimeFullById(id) {
+	return jikanFetch(`/anime/${id}/full`, { ttlMs: 10 * 60_000 });
 }
 
 /**
@@ -154,6 +172,7 @@ export function getAnimeGenres() {
  * @property {number} [year]
  * @property {number} [page] - 1-based
  * @property {number} [limit] - page size
+ * @property {boolean} [sfw] - exclude adult content
  */
 
 /**
@@ -169,6 +188,7 @@ export async function searchAnime(params = {}) {
 	if (params.status) qs.set('status', params.status);
 	if (params.orderBy) qs.set('order_by', params.orderBy);
 	if (params.sort) qs.set('sort', params.sort);
+	if (params.sfw) qs.set('sfw', 'true');
 	if (params.minScore) qs.set('min_score', String(params.minScore));
 	if (params.year) {
 		qs.set('start_date', `${params.year}-01-01`);
