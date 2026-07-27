@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { searchAnime, JikanError } from '$lib/services/jikan';
+import { searchAnime, AniListError } from '$lib/services/anilist';
 
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ url }) {
@@ -7,12 +7,12 @@ export async function GET({ url }) {
 	if (!query) return json({ animes: [] });
 
 	try {
-		const { animes } = await searchAnime({ query, sfw: true, limit: 12 });
+		const { animes } = await searchAnime({ query, limit: 12 });
 		return json({ animes });
 	} catch (err) {
-		const status = err instanceof JikanError && err.status ? err.status : 502;
+		const status = err instanceof AniListError && err.status ? err.status : 502;
 		return json(
-			{ error: err instanceof Error ? err.message : 'Failed to search Jikan' },
+			{ error: err instanceof Error ? err.message : 'Failed to search AniList' },
 			{ status }
 		);
 	}

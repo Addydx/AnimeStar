@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { userAnimeList } from '$lib/server/db/schema';
-import { getAnimesByIds, getAnimeGenres, searchAnime } from '$lib/services/jikan';
+import { getAnimesByIds, getAnimeGenres, searchAnime } from '$lib/services/anilist';
 import { ANIME_STATUSES, ANIME_STATUS_VALUES } from '$lib/anime-status';
 import { ANIME_TYPES, AIRING_STATUSES, ORDER_OPTIONS } from '$lib/anime-filters';
 
@@ -26,10 +26,9 @@ export async function load({ parent, url }) {
 		.filter((item) => item.anime);
 
 	const query = url.searchParams.get('q')?.trim() ?? '';
-	const selectedGenres = url.searchParams
-		.getAll('genres')
-		.map(Number)
-		.filter((n) => Number.isInteger(n) && n > 0);
+	// AniList genres are plain names (no numeric IDs like Jikan had), so these
+	// are matched/passed through as strings — see getAnimeGenres in anilist.js.
+	const selectedGenres = url.searchParams.getAll('genres').filter(Boolean);
 	const type = ANIME_TYPES.includes(url.searchParams.get('type') ?? '')
 		? url.searchParams.get('type')
 		: '';

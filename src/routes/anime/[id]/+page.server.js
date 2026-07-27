@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { getAnimeFullById, JikanError } from '$lib/services/jikan';
+import { getAnimeFullById, AniListError } from '$lib/services/anilist';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ params }) {
@@ -10,11 +10,11 @@ export async function load({ params }) {
 
 	try {
 		const anime = await getAnimeFullById(id);
-		return { anime };
+		return { anime, characters: anime.characters, staff: anime.staff, nextAiringEpisode: anime.nextAiringEpisode };
 	} catch (err) {
-		if (err instanceof JikanError && err.status === 404) {
+		if (err instanceof AniListError && err.status === 404) {
 			error(404, 'Anime not found');
 		}
-		error(502, err instanceof Error ? err.message : 'Failed to load anime from Jikan');
+		error(502, err instanceof Error ? err.message : 'Failed to load anime from AniList');
 	}
 }

@@ -1,8 +1,36 @@
 <script>
+	import { onMount } from 'svelte';
+
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
 
 	const anime = $derived(data.anime);
+	const characters = $derived(data.characters ?? []);
+	const nextAiringEpisode = $derived(data.nextAiringEpisode);
+
+	let now = $state(Date.now());
+
+	onMount(() => {
+		const interval = setInterval(() => {
+			now = Date.now();
+		}, 1000);
+		return () => clearInterval(interval);
+	});
+
+	const countdown = $derived.by(() => {
+		if (!nextAiringEpisode) return null;
+		const secondsLeft = nextAiringEpisode.airingAt * 1000 - now;
+		if (secondsLeft <= 0) return '00:00:00';
+		const totalSeconds = Math.floor(secondsLeft / 1000);
+		const days = Math.floor(totalSeconds / 86400);
+		const hours = Math.floor((totalSeconds % 86400) / 3600);
+		const minutes = Math.floor((totalSeconds % 3600) / 60);
+		const seconds = totalSeconds % 60;
+		const pad = (n) => String(n).padStart(2, '0');
+		return days > 0
+			? `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+			: `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+	});
 </script>
 
 <svelte:head>
@@ -71,6 +99,13 @@
 				</div>
 			{/if}
 
+			{#if nextAiringEpisode}
+				<div class="countdown">
+					<span class="countdown-label">Episodio {nextAiringEpisode.episode} en</span>
+					<span class="countdown-clock">{countdown}</span>
+				</div>
+			{/if}
+
 			<dl class="meta">
 				{#if anime.studios?.length}
 					<div>
@@ -103,11 +138,30 @@
 					>Find in My Catalog Card →</a
 				>
 				<a class="mal-link" href={anime.url} target="_blank" rel="noopener noreferrer"
-					>View on MyAnimeList</a
+					>View on AniList</a
 				>
 			</div>
 		</div>
 	</div>
+
+	{#if characters.length}
+		<section class="characters">
+			<h2 class="section-title">Personajes principales</h2>
+			<div class="character-grid">
+				{#each characters as character (character.name)}
+					<div class="character-card">
+						{#if character.image}
+							<img src={character.image} alt={character.name} loading="lazy" />
+						{/if}
+						<div class="character-info">
+							<span class="character-name">{character.name}</span>
+							<span class="character-role">{character.role}</span>
+						</div>
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/if}
 </div>
 
 <style>
@@ -268,6 +322,33 @@
 		border: 0;
 	}
 
+	.countdown {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		background: var(--ink-900);
+		border-radius: 4px;
+		padding: 10px 14px;
+		margin-bottom: 20px;
+		width: fit-content;
+	}
+
+	.countdown-label {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--stamp-mustard);
+	}
+
+	.countdown-clock {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		font-size: 1.1rem;
+		color: var(--color-magenta);
+		font-weight: 600;
+	}
+
 	.meta {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -325,5 +406,74 @@
 		.record {
 			grid-template-columns: 1fr;
 		}
+	}
+
+	.characters {
+		margin-top: 40px;
+	}
+
+	.section-title {
+		font-size: 1.4rem;
+		color: var(--parchment);
+		margin: 0 0 20px;
+		padding-bottom: 8px;
+		border-bottom: 2px solid var(--color-purple);
+	}
+
+	.character-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+		gap: 16px;
+	}
+
+	.character-card {
+		background: var(--paper-100);
+		border-radius: 4px;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+		box-shadow: 0 4px 0 var(--ink-800);
+		transition:
+			transform 0.15s ease,
+			box-shadow 0.15s ease;
+	}
+
+	.character-card:hover {
+		transform: translateY(-3px);
+		box-shadow:
+			0 4px 0 var(--ink-800),
+			0 0 0 2px var(--color-magenta);
+	}
+
+	.character-card img {
+		width: 100%;
+		aspect-ratio: 2 / 3;
+		object-fit: cover;
+		display: block;
+		background: var(--ink-800);
+	}
+
+	.character-info {
+		padding: 8px 10px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.character-name {
+		font-family: var(--font-body);
+		font-weight: 600;
+		font-size: 0.85rem;
+		color: var(--ink-text);
+		line-height: 1.2;
+	}
+
+	.character-role {
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--ink-text);
+		opacity: 0.6;
 	}
 </style>

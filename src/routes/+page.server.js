@@ -1,4 +1,4 @@
-import { getSeasonNow, getPopularAnime } from '$lib/services/jikan';
+import { getSeasonNow, getTrending } from '$lib/services/anilist';
 
 const SECTION_SIZE = 12;
 
@@ -6,6 +6,6 @@ const SECTION_SIZE = 12;
 export function load() {
 	return {
 		seasonNow: getSeasonNow().then((animes) => animes.slice(0, SECTION_SIZE)),
-		popular: getPopularAnime().then((animes) => animes.slice(0, SECTION_SIZE))
+		popular: getTrending().then((animes) => animes.slice(0, SECTION_SIZE))
 	};
 }
