@@ -11,6 +11,12 @@
 		<p>A collection of animes I've watched.</p>
 	</header>
 
+	{#if data.errors?.length}
+		<p class="empty">
+			Failed to load {data.errors.length} anime(s): {data.errors.map((e) => e.id).join(', ')}
+		</p>
+	{/if}
+
 	{#if data.animes.length === 0}
 		<p class="empty">No animes found. Add some IDs to <code>src/lib/data/my_animes.json</code>!</p>
 	{:else}
