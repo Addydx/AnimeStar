@@ -37,19 +37,27 @@
 
 <style>
 	:global(:root) {
-		--ink-900: #16233f;
-		--ink-800: #1e2f52;
-		--ink-700: #2a3f68;
-		--paper-100: #f1e8d2;
-		--paper-200: #e4d7b4;
-		--paper-300: #d3c397;
-		--stamp-red: #b23a32;
-		--stamp-red-dim: #8f2e28;
-		--stamp-teal: #2f6f63;
-		--stamp-mustard: #c08829;
-		--ink-text: #1b2a4a;
-		--parchment: #efe6cd;
-		--parchment-dim: #b9ac8c;
+		/* Paleta base */
+		--color-void: #0d0710; /* Negro violeta */
+		--color-plum: #241b3d; /* Violeta oscuro */
+		--color-purple: #6c5ca8; /* Púrpura medio */
+		--color-magenta: #9c5faa; /* Magenta/violeta */
+		--color-lavender: #dad5ec; /* Lavanda claro */
+
+		/* Tokens semánticos, derivados de la paleta base */
+		--ink-900: var(--color-void);
+		--ink-800: var(--color-plum);
+		--ink-700: var(--color-purple);
+		--paper-100: var(--color-lavender);
+		--paper-200: #bfb9d2; /* lavanda 85% + violeta oscuro 15% */
+		--paper-300: #9a94af; /* lavanda 65% + violeta oscuro 35% */
+		--stamp-red: var(--color-magenta);
+		--stamp-red-dim: #784984; /* magenta 75% + negro violeta 25% */
+		--stamp-teal: #7d6eb2; /* púrpura 85% + lavanda 15% */
+		--stamp-mustard: #8d80bc; /* púrpura 70% + lavanda 30% */
+		--ink-text: var(--color-plum);
+		--parchment: var(--color-lavender);
+		--parchment-dim: #a39db8; /* lavanda 70% + violeta oscuro 30% */
 
 		--font-display: 'Staatliches', sans-serif;
 		--font-body: 'IBM Plex Sans', system-ui, sans-serif;
