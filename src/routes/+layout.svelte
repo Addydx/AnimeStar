@@ -91,7 +91,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 16px;
-		padding: 18px 28px;
+		padding: 18px clamp(1rem, 4vw, 4rem);
 		background: var(--ink-800);
 		border-bottom: 3px solid var(--stamp-mustard);
 		background-image: linear-gradient(
@@ -178,7 +178,7 @@
 
 	main {
 		flex: 1;
-		padding: 40px 28px 60px;
+		padding: 40px clamp(1rem, 4vw, 4rem) 60px;
 	}
 
 	@media (max-width: 600px) {

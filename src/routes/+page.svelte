@@ -58,8 +58,7 @@
 
 <style>
 	.hero {
-		max-width: 640px;
-		margin: 0 auto 48px;
+		margin: 0 0 48px;
 		text-align: center;
 	}
 
@@ -78,15 +77,15 @@
 	}
 
 	.hero-sub {
+		max-width: 65ch;
+		margin: 0 auto;
 		font-size: 1.05rem;
 		color: var(--parchment-dim);
 		line-height: 1.5;
-		margin: 0;
 	}
 
 	.shelf-section {
-		max-width: 1200px;
-		margin: 0 auto 48px;
+		margin: 0 0 48px;
 	}
 
 	.shelf-section h2 {

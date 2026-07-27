@@ -166,8 +166,7 @@
 
 <style>
 	.detail {
-		max-width: 960px;
-		margin: 0 auto;
+		width: 100%;
 	}
 
 	.back {
@@ -299,6 +298,7 @@
 	}
 
 	.synopsis {
+		max-width: 75ch;
 		color: var(--ink-text);
 		line-height: 1.6;
 		margin-bottom: 20px;

@@ -79,8 +79,7 @@
 
 <style>
 	.search {
-		max-width: 1200px;
-		margin: 0 auto 48px;
+		margin: 0 0 48px;
 	}
 
 	.search-label {
