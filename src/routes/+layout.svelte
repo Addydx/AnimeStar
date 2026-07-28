@@ -1,5 +1,6 @@
 <script>
 	import favicon from '$lib/assets/favicon.svg';
+	import '$lib/styles/forms.css';
 
 	/** @type {{ children: import('svelte').Snippet, data: import('./$types').LayoutData }} */
 	let { children, data } = $props();
@@ -13,19 +14,20 @@
 	<header class="counter">
 		<a href="/" class="wordmark">
 			<span class="wordmark-main">AnimeStar</span>
-			<span class="wordmark-eyebrow">Catalog &amp; Checkout</span>
+			<span class="wordmark-eyebrow">Catálogo y Préstamos</span>
 		</a>
 
 		<nav>
-			<a href="/">Browse</a>
+			<a href="/">Explorar</a>
 			{#if data.session?.user}
-				<a href="/mis-animes">My Catalog Card</a>
+				<a href="/mis-animes">Mi Catálogo</a>
+				<a href="/perfil">Perfil</a>
 				<a href="/auth/signout" class="stub">
-					Sign out
+					Cerrar sesión
 					<span class="stub-name">{data.session.user.name ?? data.session.user.email}</span>
 				</a>
 			{:else}
-				<a href="/signin" class="stub stub-accent">Get a Catalog Card</a>
+				<a href="/signin" class="stub stub-accent">Obtén tu Tarjeta</a>
 			{/if}
 		</nav>
 	</header>

@@ -37,25 +37,25 @@
 
 <div class="container">
 	<header class="card-header">
-		<span class="hero-eyebrow">Member since today</span>
-		<h1>My Catalog Card</h1>
-		<p>Titles checked out under your name.</p>
+		<span class="hero-eyebrow">Miembro desde hoy</span>
+		<h1>Mi Tarjeta de Catálogo</h1>
+		<p>Títulos registrados a tu nombre.</p>
 	</header>
 
 	<section class="lookup">
-		<h2 class="lookup-title">Card catalog lookup</h2>
+		<h2 class="lookup-title">Buscar en el catálogo</h2>
 		<form method="GET" use:enhance class="filters">
 			<input
 				type="search"
 				name="q"
-				placeholder="Search the shelves…"
+				placeholder="Busca en las estanterías…"
 				value={data.query}
 				oninput={debouncedSubmit}
 			/>
 
 			<div class="filter-row">
 				<label>
-					Genre
+					Género
 					<select name="genres" multiple size="4" onchange={immediateSubmit}>
 						{#each data.genres as genre (genre.mal_id)}
 							<option value={genre.mal_id} selected={data.selectedGenres.includes(genre.mal_id)}>
@@ -67,29 +67,29 @@
 
 				<div class="filter-stack">
 					<label>
-						Type
+						Tipo
 						<select name="type" onchange={immediateSubmit}>
-							<option value="">Any</option>
+							<option value="">Cualquiera</option>
 							{#each data.animeTypes as t (t)}
-								<option value={t} selected={data.type === t}>{t.toUpperCase()}</option>
+								<option value={t} selected={data.type === t}>{data.animeTypeLabels[t]}</option>
 							{/each}
 						</select>
 					</label>
 
 					<label>
-						Airing status
+						Estado de emisión
 						<select name="status" onchange={immediateSubmit}>
-							<option value="">Any</option>
+							<option value="">Cualquiera</option>
 							{#each data.airingStatuses as s (s)}
-								<option value={s} selected={data.status === s}>{s}</option>
+								<option value={s} selected={data.status === s}>{data.airingStatusLabels[s]}</option>
 							{/each}
 						</select>
 					</label>
 
 					<label>
-						Sort by
+						Ordenar por
 						<select name="order_by" onchange={immediateSubmit}>
-							<option value="">Relevance</option>
+							<option value="">Relevancia</option>
 							{#each data.orderOptions as o (o.value)}
 								<option value={o.value} selected={data.orderBy === o.value}>{o.label}</option>
 							{/each}
@@ -97,15 +97,15 @@
 					</label>
 
 					<label>
-						Direction
+						Dirección
 						<select name="sort" onchange={immediateSubmit}>
-							<option value="desc" selected={data.sort === 'desc'}>High → low</option>
-							<option value="asc" selected={data.sort === 'asc'}>Low → high</option>
+							<option value="desc" selected={data.sort === 'desc'}>Mayor a menor</option>
+							<option value="asc" selected={data.sort === 'asc'}>Menor a mayor</option>
 						</select>
 					</label>
 
 					<label>
-						Min score
+						Puntuación mínima
 						<input
 							type="number"
 							name="min_score"
@@ -118,7 +118,7 @@
 					</label>
 
 					<label>
-						Year
+						Año
 						<input
 							type="number"
 							name="year"
@@ -132,16 +132,16 @@
 			</div>
 
 			<div class="filter-actions">
-				<button type="submit">Search</button>
-				<a href="/mis-animes" class="clear-link">Clear filters</a>
+				<button type="submit">Buscar</button>
+				<a href="/mis-animes" class="clear-link">Limpiar filtros</a>
 			</div>
 		</form>
 
 		{#if data.genresError}
-			<p class="notice notice-error">Genre list unavailable: {data.genresError}</p>
+			<p class="notice notice-error">Lista de géneros no disponible: {data.genresError}</p>
 		{/if}
 		{#if data.searchError}
-			<p class="notice notice-error">Couldn't search: {data.searchError}</p>
+			<p class="notice notice-error">No se pudo buscar: {data.searchError}</p>
 		{/if}
 
 		{#if data.searchResults.length > 0}
@@ -164,12 +164,12 @@
 							{/if}
 							{#if anime.synopsis}
 								<details class="synopsis-toggle">
-									<summary>Synopsis</summary>
+									<summary>Sinopsis</summary>
 									<p>{anime.synopsis}</p>
 								</details>
 							{/if}
 							{#if myAnimeIds.has(anime.mal_id)}
-								<p class="already-added">✓ Already checked out</p>
+								<p class="already-added">✓ Ya en tu catálogo</p>
 							{:else}
 								<form method="POST" action="?/add" use:enhance class="inline-form">
 									<input type="hidden" name="animeId" value={anime.mal_id} />
@@ -178,7 +178,7 @@
 											<option value={status.value}>{status.label}</option>
 										{/each}
 									</select>
-									<button type="submit">Check out</button>
+									<button type="submit">Agregar</button>
 								</form>
 							{/if}
 						</div>
@@ -189,35 +189,35 @@
 			{#if data.pagination}
 				<nav class="pagination">
 					{#if data.page > 1}
-						<a href={pageHref(data.page - 1)}>← Prev</a>
+						<a href={pageHref(data.page - 1)}>← Anterior</a>
 					{/if}
 					<span class="page-indicator">
-						Page {data.pagination.current_page} of {data.pagination.last_visible_page}
+						Página {data.pagination.current_page} de {data.pagination.last_visible_page}
 					</span>
 					{#if data.pagination.has_next_page}
-						<a href={pageHref(data.page + 1)}>Next →</a>
+						<a href={pageHref(data.page + 1)}>Siguiente →</a>
 					{/if}
 				</nav>
 			{/if}
 		{:else if data.query || data.selectedGenres.length || data.type || data.status || data.orderBy || data.minScore || data.year}
 			{#if !data.searchError}
-				<p class="notice">No titles on the shelf match that lookup.</p>
+				<p class="notice">Ningún título coincide con esa búsqueda.</p>
 			{/if}
 		{/if}
 	</section>
 
 	{#if data.errors?.length}
 		<p class="notice notice-error">
-			{data.errors.length} title(s) failed to load from the catalog: {data.errors
+			{data.errors.length} título(s) no se pudieron cargar del catálogo: {data.errors
 				.map((e) => e.id)
 				.join(', ')}
 		</p>
 	{/if}
 
 	<section>
-		<h2 class="lookup-title">On your card</h2>
+		<h2 class="lookup-title">En tu catálogo</h2>
 		{#if data.myAnimeList.length === 0}
-			<p class="notice">Nothing checked out yet — search the shelves above to add a title.</p>
+			<p class="notice">Aún no agregaste nada — busca en las estanterías para añadir un título.</p>
 		{:else}
 			<div class="grid">
 				{#each data.myAnimeList as { entry, anime } (entry.id)}
@@ -236,11 +236,11 @@
 									<dd>{anime.episodes ?? '—'}</dd>
 								</div>
 								<div>
-									<dt>Score</dt>
+									<dt>Puntaje</dt>
 									<dd>{anime.score ?? '—'}</dd>
 								</div>
 								<div>
-									<dt>Year</dt>
+									<dt>Año</dt>
 									<dd>{anime.year ?? '—'}</dd>
 								</div>
 							</dl>
@@ -253,7 +253,7 @@
 							{/if}
 							{#if anime.synopsis}
 								<details class="synopsis-toggle">
-									<summary>Synopsis</summary>
+									<summary>Sinopsis</summary>
 									<p>{anime.synopsis}</p>
 								</details>
 							{/if}
@@ -269,11 +269,11 @@
 											<option value={status.value}>{status.label}</option>
 										{/each}
 									</select>
-									<button type="submit">Save</button>
+									<button type="submit">Guardar</button>
 								</form>
 								<form method="POST" action="?/remove" use:enhance>
 									<input type="hidden" name="entryId" value={entry.id} />
-									<button type="submit" class="return">Return</button>
+									<button type="submit" class="return">Quitar</button>
 								</form>
 							</div>
 						</div>

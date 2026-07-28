@@ -3,12 +3,16 @@
 	let { anime } = $props();
 
 	const STATUS_TONE = {
-		'Currently Airing': { label: 'Emitiendo', tone: 'live' },
-		'Finished Airing': { label: 'Finalizado', tone: 'done' },
-		'Not yet aired': { label: 'Próximamente', tone: 'soon' }
+		Emitiendo: 'live',
+		Finalizado: 'done',
+		Próximamente: 'soon'
 	};
 
-	const status = $derived(STATUS_TONE[anime.status] ?? null);
+	const status = $derived(
+		anime.status && STATUS_TONE[anime.status]
+			? { label: anime.status, tone: STATUS_TONE[anime.status] }
+			: null
+	);
 	const image = $derived(
 		anime.images?.jpg?.image_url ?? anime.images?.jpg?.large_image_url ?? ''
 	);

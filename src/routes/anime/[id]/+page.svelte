@@ -8,6 +8,15 @@
 	const characters = $derived(data.characters ?? []);
 	const nextAiringEpisode = $derived(data.nextAiringEpisode);
 
+	const CHARACTER_ROLE_LABELS = {
+		MAIN: 'Principal',
+		SUPPORTING: 'Secundario',
+		BACKGROUND: 'Aparición'
+	};
+	function roleLabel(role) {
+		return CHARACTER_ROLE_LABELS[role] ?? role;
+	}
+
 	let now = $state(Date.now());
 
 	onMount(() => {
@@ -38,7 +47,7 @@
 </svelte:head>
 
 <div class="detail">
-	<a href="/" class="back">‹ Back to the shelf</a>
+	<a href="/" class="back">‹ Volver al catálogo</a>
 
 	<div class="record">
 		<div class="art">
@@ -49,7 +58,7 @@
 		</div>
 
 		<div class="body">
-			<span class="hero-eyebrow">Catalog record</span>
+			<span class="hero-eyebrow">Ficha del catálogo</span>
 			<h1>{anime.title}</h1>
 			{#if anime.title_japanese}
 				<p class="subtitle">{anime.title_japanese}</p>
@@ -61,15 +70,15 @@
 					<dd>{anime.episodes ?? '—'}</dd>
 				</div>
 				<div>
-					<dt>Score</dt>
+					<dt>Puntaje</dt>
 					<dd>{anime.score ?? '—'}</dd>
 				</div>
 				<div>
-					<dt>Year</dt>
+					<dt>Año</dt>
 					<dd>{anime.year ?? '—'}</dd>
 				</div>
 				<div>
-					<dt>Status</dt>
+					<dt>Estado</dt>
 					<dd class="status-text">{anime.status ?? '—'}</dd>
 				</div>
 			</dl>
@@ -85,13 +94,13 @@
 				</div>
 			{/if}
 
-			<p class="synopsis">{anime.synopsis ?? 'No synopsis on file.'}</p>
+			<p class="synopsis">{anime.synopsis ?? 'No hay sinopsis disponible.'}</p>
 
 			{#if anime.trailer?.embed_url}
 				<div class="trailer">
 					<iframe
 						src={anime.trailer.embed_url}
-						title="{anime.title} trailer"
+						title="Tráiler de {anime.title}"
 						loading="lazy"
 						allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
 						allowfullscreen
@@ -109,25 +118,25 @@
 			<dl class="meta">
 				{#if anime.studios?.length}
 					<div>
-						<dt>Studio</dt>
+						<dt>Estudio</dt>
 						<dd>{anime.studios.map((s) => s.name).join(', ')}</dd>
 					</div>
 				{/if}
 				{#if anime.source}
 					<div>
-						<dt>Source</dt>
+						<dt>Origen</dt>
 						<dd>{anime.source}</dd>
 					</div>
 				{/if}
 				{#if anime.rating}
 					<div>
-						<dt>Rating</dt>
+						<dt>Clasificación</dt>
 						<dd>{anime.rating}</dd>
 					</div>
 				{/if}
 				{#if anime.duration}
 					<div>
-						<dt>Duration</dt>
+						<dt>Duración</dt>
 						<dd>{anime.duration}</dd>
 					</div>
 				{/if}
@@ -135,10 +144,10 @@
 
 			<div class="actions">
 				<a class="add-link" href="/mis-animes?q={encodeURIComponent(anime.title)}"
-					>Find in My Catalog Card →</a
+					>Buscar en Mi Catálogo →</a
 				>
 				<a class="mal-link" href={anime.url} target="_blank" rel="noopener noreferrer"
-					>View on AniList</a
+					>Ver en AniList</a
 				>
 			</div>
 		</div>
@@ -155,7 +164,7 @@
 						{/if}
 						<div class="character-info">
 							<span class="character-name">{character.name}</span>
-							<span class="character-role">{character.role}</span>
+							<span class="character-role">{roleLabel(character.role)}</span>
 						</div>
 					</div>
 				{/each}

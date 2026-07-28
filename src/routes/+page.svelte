@@ -8,7 +8,7 @@
 </script>
 
 <section class="hero">
-	<span class="hero-eyebrow">Front of house</span>
+	<span class="hero-eyebrow">Vitrina del catálogo</span>
 	<h1>El catálogo, siempre en emisión</h1>
 	<p class="hero-sub">
 		Lo que está en emisión esta temporada, lo más popular del archivo, o busca cualquier título

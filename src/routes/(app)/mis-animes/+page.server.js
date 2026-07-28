@@ -4,7 +4,13 @@ import { db } from '$lib/server/db';
 import { userAnimeList } from '$lib/server/db/schema';
 import { getAnimesByIds, getAnimeGenres, searchAnime } from '$lib/services/anilist';
 import { ANIME_STATUSES, ANIME_STATUS_VALUES } from '$lib/anime-status';
-import { ANIME_TYPES, AIRING_STATUSES, ORDER_OPTIONS } from '$lib/anime-filters';
+import {
+	ANIME_TYPES,
+	ANIME_TYPE_LABELS,
+	AIRING_STATUSES,
+	AIRING_STATUS_LABELS,
+	ORDER_OPTIONS
+} from '$lib/anime-filters';
 
 const RESULTS_PER_PAGE = 12;
 
@@ -100,7 +106,9 @@ export async function load({ parent, url }) {
 		genresError,
 		statuses: ANIME_STATUSES,
 		animeTypes: ANIME_TYPES,
+		animeTypeLabels: ANIME_TYPE_LABELS,
 		airingStatuses: AIRING_STATUSES,
+		airingStatusLabels: AIRING_STATUS_LABELS,
 		orderOptions: ORDER_OPTIONS
 	};
 }
@@ -119,7 +127,7 @@ export const actions = {
 			return fail(400, { message: 'ID de anime inválido' });
 		}
 		if (!ANIME_STATUS_VALUES.includes(status)) {
-			return fail(400, { message: 'Status inválido' });
+			return fail(400, { message: 'Estado inválido' });
 		}
 
 		db.insert(userAnimeList)
@@ -145,7 +153,7 @@ export const actions = {
 			return fail(400, { message: 'Entrada inválida' });
 		}
 		if (!ANIME_STATUS_VALUES.includes(status)) {
-			return fail(400, { message: 'Status inválido' });
+			return fail(400, { message: 'Estado inválido' });
 		}
 
 		const result = db

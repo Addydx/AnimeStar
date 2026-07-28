@@ -77,13 +77,13 @@ async function queryAniList(query, variables = {}, { retries = MAX_RETRIES } = {
 		});
 	} catch (err) {
 		throw new AniListError(
-			`Network error while calling AniList: ${err instanceof Error ? err.message : err}`
+			`Error de red al conectar con AniList: ${err instanceof Error ? err.message : err}`
 		);
 	}
 
 	if (response.status === 429) {
 		if (retries <= 0) {
-			throw new AniListError('AniList rate limit exceeded', 429);
+			throw new AniListError('Se alcanzó el límite de solicitudes de AniList', 429);
 		}
 		const retryAfter = Number(response.headers.get('retry-after'));
 		const waitMs = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000;
@@ -95,7 +95,7 @@ async function queryAniList(query, variables = {}, { retries = MAX_RETRIES } = {
 
 	if (!response.ok || json?.errors) {
 		const message =
-			json?.errors?.[0]?.message ?? `AniList request failed with status ${response.status}`;
+			json?.errors?.[0]?.message ?? `La solicitud a AniList falló con estado ${response.status}`;
 		throw new AniListError(message, json?.errors?.[0]?.status ?? response.status);
 	}
 
@@ -104,18 +104,63 @@ async function queryAniList(query, variables = {}, { retries = MAX_RETRIES } = {
 
 const FORMAT_LABELS = {
 	TV: 'TV',
-	TV_SHORT: 'TV Short',
-	MOVIE: 'Movie',
-	SPECIAL: 'Special',
+	TV_SHORT: 'TV Corto',
+	MOVIE: 'Película',
+	SPECIAL: 'Especial',
 	OVA: 'OVA',
 	ONA: 'ONA',
-	MUSIC: 'Music'
+	MUSIC: 'Música'
 };
 
 const STATUS_LABELS = {
-	RELEASING: 'Currently Airing',
-	FINISHED: 'Finished Airing',
-	NOT_YET_RELEASED: 'Not yet aired'
+	RELEASING: 'Emitiendo',
+	FINISHED: 'Finalizado',
+	NOT_YET_RELEASED: 'Próximamente'
+};
+
+const GENRE_LABELS = {
+	Action: 'Acción',
+	Adventure: 'Aventura',
+	Comedy: 'Comedia',
+	Drama: 'Drama',
+	Ecchi: 'Ecchi',
+	Fantasy: 'Fantasía',
+	Hentai: 'Hentai',
+	Horror: 'Terror',
+	'Mahou Shoujo': 'Mahou Shoujo',
+	Mecha: 'Mecha',
+	Music: 'Música',
+	Mystery: 'Misterio',
+	Psychological: 'Psicológico',
+	Romance: 'Romance',
+	'Sci-Fi': 'Ciencia Ficción',
+	'Slice of Life': 'Vida Cotidiana',
+	Sports: 'Deportes',
+	Supernatural: 'Sobrenatural',
+	Thriller: 'Suspenso'
+};
+
+const SOURCE_LABELS = {
+	MANGA: 'Manga',
+	ORIGINAL: 'Original',
+	LIGHT_NOVEL: 'Novela Ligera',
+	VISUAL_NOVEL: 'Novela Visual',
+	VIDEO_GAME: 'Videojuego',
+	GAME: 'Videojuego',
+	NOVEL: 'Novela',
+	WEB_NOVEL: 'Novela Web',
+	WEB_MANGA: 'Manga Web',
+	FOUR_KOMA_MANGA: 'Manga de 4 Viñetas',
+	DOUJINSHI: 'Doujinshi',
+	ANIME: 'Anime',
+	OTHER: 'Otro',
+	PICTURE_BOOK: 'Libro Ilustrado',
+	CARD_GAME: 'Juego de Cartas',
+	COMIC: 'Cómic',
+	MULTIMEDIA_PROJECT: 'Proyecto Multimedia',
+	RHYTHM_GAME: 'Juego Musical',
+	TABLETOP_GAME: 'Juego de Mesa',
+	LIVE_ACTION: 'Acción Real'
 };
 
 const TYPE_TO_FORMAT = {
@@ -142,10 +187,13 @@ const ORDER_TO_SORT_FIELD = {
 
 function formatSource(source) {
 	if (!source) return null;
-	return source
-		.replace(/_/g, ' ')
-		.toLowerCase()
-		.replace(/\b\w/g, (c) => c.toUpperCase());
+	return (
+		SOURCE_LABELS[source] ??
+		source
+			.replace(/_/g, ' ')
+			.toLowerCase()
+			.replace(/\b\w/g, (c) => c.toUpperCase())
+	);
 }
 
 function stripHtml(html) {
@@ -182,7 +230,7 @@ function mapAniListMedia(media) {
 		// id for the rare anime with no MAL cross-reference.
 		mal_id: media.idMal ?? media.id,
 		url: media.siteUrl,
-		title: media.title?.english ?? media.title?.romaji ?? media.title?.native ?? 'Untitled',
+		title: media.title?.english ?? media.title?.romaji ?? media.title?.native ?? 'Sin título',
 		title_japanese: media.title?.native ?? null,
 		images: {
 			jpg: {
@@ -197,8 +245,8 @@ function mapAniListMedia(media) {
 		year: media.seasonYear ?? media.startDate?.year ?? null,
 		synopsis: stripHtml(media.description) ?? null,
 		source: formatSource(media.source),
-		duration: typeof media.duration === 'number' ? `${media.duration} min per ep` : null,
-		genres: (media.genres ?? []).map((name) => ({ mal_id: name, name })),
+		duration: typeof media.duration === 'number' ? `${media.duration} min/ep` : null,
+		genres: (media.genres ?? []).map((name) => ({ mal_id: name, name: GENRE_LABELS[name] ?? name })),
 		themes: (media.tags ?? [])
 			.filter((tag) => !tag.isMediaSpoiler)
 			.slice(0, 5)
@@ -206,12 +254,12 @@ function mapAniListMedia(media) {
 		studios: (media.studios?.nodes ?? []).map((s) => ({ name: s.name })),
 		trailer: mapTrailer(media.trailer),
 		characters: (media.characters?.edges ?? []).map((edge) => ({
-			name: edge.node?.name?.full ?? 'Unknown',
+			name: edge.node?.name?.full ?? 'Desconocido',
 			role: edge.role,
 			image: edge.node?.image?.medium ?? null
 		})),
 		staff: (media.staff?.edges ?? []).map((edge) => ({
-			name: edge.node?.name?.full ?? 'Unknown',
+			name: edge.node?.name?.full ?? 'Desconocido',
 			role: edge.role
 		})),
 		nextAiringEpisode: media.nextAiringEpisode
@@ -427,7 +475,7 @@ export function getAnimeById(id) {
 			}
 		`;
 		const data = await queryAniList(query, { id });
-		if (!data.Media) throw new AniListError(`Anime with id ${id} not found`, 404);
+		if (!data.Media) throw new AniListError(`No se encontró el anime con id ${id}`, 404);
 		return mapAniListMedia(data.Media);
 	});
 }
@@ -448,7 +496,7 @@ export function getAnimeFullById(id) {
 			}
 		`;
 		const data = await queryAniList(query, { id });
-		if (!data.Media) throw new AniListError(`Anime with id ${id} not found`, 404);
+		if (!data.Media) throw new AniListError(`No se encontró el anime con id ${id}`, 404);
 		return mapAniListMedia(data.Media);
 	});
 }

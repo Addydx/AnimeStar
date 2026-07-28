@@ -12,7 +12,7 @@ export async function GET({ url }) {
 	} catch (err) {
 		const status = err instanceof AniListError && err.status ? err.status : 502;
 		return json(
-			{ error: err instanceof Error ? err.message : 'Failed to search AniList' },
+			{ error: err instanceof Error ? err.message : 'No se pudo buscar en AniList' },
 			{ status }
 		);
 	}

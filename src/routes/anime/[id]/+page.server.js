@@ -5,7 +5,7 @@ import { getAnimeFullById, AniListError } from '$lib/services/anilist';
 export async function load({ params }) {
 	const id = Number(params.id);
 	if (!Number.isInteger(id) || id <= 0) {
-		error(404, 'Anime not found');
+		error(404, 'Anime no encontrado');
 	}
 
 	try {
@@ -13,8 +13,8 @@ export async function load({ params }) {
 		return { anime, characters: anime.characters, staff: anime.staff, nextAiringEpisode: anime.nextAiringEpisode };
 	} catch (err) {
 		if (err instanceof AniListError && err.status === 404) {
-			error(404, 'Anime not found');
+			error(404, 'Anime no encontrado');
 		}
-		error(502, err instanceof Error ? err.message : 'Failed to load anime from AniList');
+		error(502, err instanceof Error ? err.message : 'No se pudo cargar el anime desde AniList');
 	}
 }
