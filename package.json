@@ -28,6 +28,7 @@
 	"dependencies": {
 		"@auth/core": "^0.41.3",
 		"@auth/sveltekit": "^1.11.3",
+		"@supabase/supabase-js": "^2.111.0",
 		"better-sqlite3": "^13.0.1",
 		"drizzle-orm": "^0.45.2"
 	}

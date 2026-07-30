@@ -6,6 +6,8 @@
 	let { children, data } = $props();
 </script>
 
+<slot data={data} />
+
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
