@@ -24,7 +24,7 @@
 	}
 
 	.news-art-skeleton {
-		aspect-ratio: 16 / 9;
+		aspect-ratio: 3 / 2;
 	}
 
 	.news-body-skeleton {

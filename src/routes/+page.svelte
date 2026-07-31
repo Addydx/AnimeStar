@@ -59,10 +59,7 @@
 </section>
 
 <section class="shelf-section">
-	<div class="shelf-header">
-		<h2>Noticias</h2>
-		<a class="see-all" href="/novedades">Ver todas →</a>
-	</div>
+	<h2>Noticias</h2>
 	{#await data.news}
 		<div class="grid grid-news">
 			{#each { length: 6 } as _, i (i)}
@@ -126,36 +123,6 @@
 		border-bottom: 2px solid var(--color-purple);
 	}
 
-	.shelf-header {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 16px;
-		margin: 0 0 20px;
-		padding-bottom: 8px;
-		border-bottom: 2px solid var(--color-purple);
-	}
-
-	.shelf-header h2 {
-		margin: 0;
-		padding: 0;
-		border: none;
-	}
-
-	.see-all {
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--stamp-mustard);
-		text-decoration: none;
-		white-space: nowrap;
-	}
-
-	.see-all:hover {
-		color: var(--stamp-red);
-	}
-
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -163,7 +130,7 @@
 	}
 
 	.grid-news {
-		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 	}
 
 	.notice {

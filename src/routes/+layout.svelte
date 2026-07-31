@@ -41,7 +41,6 @@
 		<nav>
 			<a href="/">Explorar</a>
 			<a href="/estrenos">Estrenos</a>
-			<a href="/novedades">Novedades</a>
 			<a href="/noticias">Noticias</a>
 			<button
 				type="button"

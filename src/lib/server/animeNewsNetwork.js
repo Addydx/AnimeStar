@@ -3,8 +3,8 @@ import { XMLParser } from 'fast-xml-parser';
 const FEED_URL = 'https://www.animenewsnetwork.com/all/rss.xml';
 
 // ANN's feed changes multiple times per hour, but there's no need to refetch
-// on every page load — a 20 minute cache keeps the home page and /novedades
-// fast without serving stale news for long.
+// on every page load — a 20 minute cache keeps the home page fast without
+// serving stale news for long.
 const CACHE_TTL_MS = 20 * 60_000;
 
 /** @type {{ value: NewsItem[], expiresAt: number } | null} */
@@ -15,7 +15,7 @@ let inFlight = null;
 const parser = new XMLParser({ ignoreAttributes: false });
 
 /**
- * @typedef {{ id: string, title: string, summary: string, link: string, pubDate: string }} NewsItem
+ * @typedef {{ id: string, title: string, summary: string, link: string, pubDate: string, category: string | null, image: string | null }} NewsItem
  */
 
 /**
@@ -31,6 +31,28 @@ function stripHtml(html) {
 }
 
 /**
+ * ANN's `all/rss.xml` feed currently ships no per-item artwork (no
+ * <enclosure>, <media:content>/<media:thumbnail>, or inline <img>), but this
+ * covers those cases in case a future item or a different ANN feed includes
+ * one — falls back to the card placeholder otherwise.
+ * @param {any} item
+ * @returns {string | null}
+ */
+function extractImage(item) {
+	const enclosure = Array.isArray(item.enclosure) ? item.enclosure[0] : item.enclosure;
+	const enclosureType = enclosure?.['@_type'] ?? '';
+	if (enclosure?.['@_url'] && (enclosureType === '' || enclosureType.startsWith('image/'))) {
+		return enclosure['@_url'];
+	}
+
+	const media = item['media:content'] ?? item['media:thumbnail'];
+	const mediaItem = Array.isArray(media) ? media[0] : media;
+	if (mediaItem?.['@_url']) return mediaItem['@_url'];
+
+	return null;
+}
+
+/**
  * @param {any} item
  * @returns {NewsItem | null}
  */
@@ -40,13 +62,17 @@ function normalizeItem(item) {
 	if (!title || !link) return null;
 
 	const guid = typeof item.guid === 'object' ? item.guid?.['#text'] : item.guid;
+	const rawCategory = Array.isArray(item.category) ? item.category[0] : item.category;
+	const category = typeof rawCategory === 'object' ? rawCategory?.['#text'] : rawCategory;
 
 	return {
 		id: String(guid ?? link),
 		title,
 		summary: typeof item.description === 'string' ? stripHtml(item.description) : '',
 		link,
-		pubDate: typeof item.pubDate === 'string' ? item.pubDate : ''
+		pubDate: typeof item.pubDate === 'string' ? item.pubDate : '',
+		category: category ? String(category) : null,
+		image: extractImage(item)
 	};
 }
 
