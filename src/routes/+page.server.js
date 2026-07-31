@@ -1,5 +1,5 @@
 import { getSeasonNow, getTrending } from '$lib/services/anilist';
-import { getLatestNews } from '$lib/server/animeNewsNetwork';
+import { getLatestNews } from '$lib/server/myAnimeListNews';
 
 const SECTION_SIZE = 12;
 const NEWS_PREVIEW_SIZE = 6;

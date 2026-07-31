@@ -45,7 +45,7 @@
 	</div>
 	<div class="body">
 		<h3>{item.title}</h3>
-		<p class="meta">{dateLabel}{dateLabel ? ' · ' : ''}Leer en ANN ↗</p>
+		<p class="meta">{dateLabel}{dateLabel ? ' · ' : ''}Leer en MyAnimeList ↗</p>
 	</div>
 </a>
 
