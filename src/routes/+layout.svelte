@@ -8,6 +8,14 @@
 	let { children, data } = $props();
 	let { supabase, session, user } = $derived(data);
 
+	let theme = $state(data.theme);
+
+	function toggleTheme() {
+		theme = theme === 'dark' ? 'light' : 'dark';
+		document.documentElement.dataset.theme = theme;
+		document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax`;
+	}
+
 	onMount(() => {
 		const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
 			if (newSession?.expires_at !== session?.expires_at) {
@@ -32,6 +40,34 @@
 
 		<nav>
 			<a href="/">Explorar</a>
+			<button
+				type="button"
+				class="theme-toggle"
+				onclick={toggleTheme}
+				aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+				title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+			>
+				{#if theme === 'dark'}
+					<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+						<circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6" />
+						<path
+							stroke="currentColor"
+							stroke-width="1.6"
+							stroke-linecap="round"
+							d="M12 2.5v2.4M12 19.1v2.4M21.5 12h-2.4M4.9 12H2.5M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7M18.4 18.4l-1.7-1.7M7.3 7.3 5.6 5.6"
+						/>
+					</svg>
+				{:else}
+					<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+						<path
+							stroke="currentColor"
+							stroke-width="1.6"
+							stroke-linejoin="round"
+							d="M20 14.3A8.5 8.5 0 0 1 9.7 4a8.5 8.5 0 1 0 10.3 10.3Z"
+						/>
+					</svg>
+				{/if}
+			</button>
 			{#if user}
 				<a href="/mis-animes">Mi Catálogo</a>
 				<a href="/perfil">Perfil</a>
@@ -79,11 +115,37 @@
 		--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 	}
 
+	/* Modo claro: mismo catálogo, iluminado — se invierten los roles de
+	   fondo/tinta manteniendo los mismos matices violeta/magenta/lavanda. */
+	:global(:root[data-theme='light']) {
+		--color-void: #2a2140;
+		--color-plum: #2a2140;
+		--color-magenta: #8a4f97;
+		--color-lavender: #f4f0fb;
+
+		--ink-900: #f4f0fb;
+		--ink-800: #e3daf2;
+		--ink-700: var(--color-purple);
+		--paper-100: #fffdfc;
+		--paper-200: #efe8f7;
+		--paper-300: #d9d0ea;
+		--stamp-red: var(--color-magenta);
+		--stamp-red-dim: #6a3d75;
+		--stamp-teal: #5b4a91;
+		--stamp-mustard: #6f5fa3;
+		--ink-text: #2a2140;
+		--parchment: #2a2140;
+		--parchment-dim: #5c5270;
+	}
+
 	:global(body) {
 		margin: 0;
 		font-family: var(--font-body);
 		background-color: var(--ink-900);
 		color: var(--parchment);
+		transition:
+			background-color 0.2s,
+			color 0.2s;
 	}
 
 	:global(h1),
@@ -166,6 +228,35 @@
 	nav a:hover {
 		color: var(--stamp-mustard);
 		border-bottom-color: var(--stamp-mustard);
+	}
+
+	.theme-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		border-radius: 50%;
+		border: 2px solid var(--stamp-mustard);
+		background: transparent;
+		color: var(--parchment);
+		cursor: pointer;
+		transition:
+			color 0.15s,
+			background-color 0.15s,
+			transform 0.15s;
+	}
+
+	.theme-toggle:hover {
+		color: var(--ink-900);
+		background: var(--stamp-mustard);
+		transform: rotate(-12deg);
+	}
+
+	.theme-toggle svg {
+		width: 18px;
+		height: 18px;
 	}
 
 	.stub {

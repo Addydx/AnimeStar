@@ -34,9 +34,12 @@ export async function handle({ event, resolve }) {
 		return { session, user };
 	};
 
+	const theme = event.cookies.get('theme') === 'light' ? 'light' : 'dark';
+
 	return resolve(event, {
 		filterSerializedResponseHeaders(name) {
 			return name === 'content-range' || name === 'x-supabase-api-version';
-		}
+		},
+		transformPageChunk: ({ html }) => html.replace('%sveltekit.theme%', theme)
 	});
 }

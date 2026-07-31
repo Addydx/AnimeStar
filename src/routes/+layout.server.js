@@ -4,6 +4,7 @@ export async function load({ locals: { safeGetSession }, cookies }) {
 	return {
 		session,
 		user,
-		cookies: cookies.getAll()
+		cookies: cookies.getAll(),
+		theme: cookies.get('theme') === 'light' ? 'light' : 'dark'
 	};
 }
