@@ -1,34 +1,34 @@
 <script>
-	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import { enhance } from '$app/forms';
 
-	/** @type {{ data: import('./$types').PageData }} */
-	let { data } = $props();
+	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
+	let { data, form } = $props();
 
 	const user = $derived(data.user);
+	const profile = $derived(data.profile);
 
-	const initials = $derived((user.email ?? '?').trim().slice(0, 2).toUpperCase());
+	const displayName = $derived(profile.username || user.email);
+	const initials = $derived((displayName ?? '?').trim().slice(0, 2).toUpperCase());
 
-	const ACCENTS = [
-		{ id: 'magenta', label: 'Magenta', value: 'var(--color-magenta)' },
-		{ id: 'purple', label: 'Púrpura', value: 'var(--color-purple)' },
-		{ id: 'teal', label: 'Menta', value: 'var(--stamp-teal)' },
-		{ id: 'mustard', label: 'Ámbar', value: 'var(--stamp-mustard)' }
-	];
+	const joinedLabel = $derived(
+		profile.created_at
+			? new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' }).format(new Date(profile.created_at))
+			: null
+	);
 
-	let accent = $state(ACCENTS[0]);
+	const STAMP_CLASS = {
+		viendo: 'stamp-red',
+		completado: 'stamp-teal',
+		pausa: 'stamp-mustard',
+		abandonado: 'stamp-mustard'
+	};
 
-	let bio = $state('Coleccionista de tramas isekai y openings pegajosos. Siempre viendo algo.');
-	let editingBio = $state(false);
-	let bioDraft = $state(bio);
+	let editingUsername = $state(false);
+	let usernameDraft = $state(profile.username ?? '');
 
-	function startEditingBio() {
-		bioDraft = bio;
-		editingBio = true;
-	}
-
-	function saveBio() {
-		bio = bioDraft.trim() || bio;
-		editingBio = false;
+	function startEditingUsername() {
+		usernameDraft = profile.username ?? '';
+		editingUsername = true;
 	}
 </script>
 
@@ -36,47 +36,71 @@
 	<title>Perfil — AnimeStar</title>
 </svelte:head>
 
-<div class="profile" style="--profile-accent: {accent.value}">
+<div class="profile" style="--profile-accent: var(--color-magenta)">
 	<header class="profile-header">
 		<div class="avatar">
-			<span class="avatar-initials">{initials}</span>
-		</div>
-
-		<div class="identity">
-			<h1>{user.email}</h1>
-
-			{#if editingBio}
-				<div class="bio-edit">
-					<textarea class="form-input" bind:value={bioDraft} maxlength="160"></textarea>
-					<div class="bio-actions">
-						<button class="form-button form-button-secondary" onclick={() => (editingBio = false)}>
-							Cancelar
-						</button>
-						<button class="form-button" onclick={saveBio}>Guardar</button>
-					</div>
-				</div>
+			{#if profile.avatar_url}
+				<img src={profile.avatar_url} alt={displayName} />
 			{:else}
-				<p class="bio">{bio}</p>
-				<button class="edit-bio-link" onclick={startEditingBio}>Editar bio</button>
+				<span class="avatar-initials">{initials}</span>
 			{/if}
 		</div>
 
-		<div class="accent-picker">
-			<span class="accent-label">Color de acento</span>
-			<div class="swatches">
-				{#each ACCENTS as option (option.id)}
-					<button
-						class="swatch"
-						class:is-selected={accent.id === option.id}
-						style="background: {option.value}"
-						title={option.label}
-						aria-label="Usar acento {option.label}"
-						onclick={() => (accent = option)}
-					></button>
-				{/each}
-			</div>
+		<div class="identity">
+			<h1>{displayName}</h1>
+			<p class="email">{user.email}</p>
+			{#if joinedLabel}
+				<p class="joined">Miembro desde {joinedLabel}</p>
+			{/if}
+
+			{#if editingUsername}
+				<form
+					method="POST"
+					action="?/updateUsername"
+					class="username-edit"
+					use:enhance={() => {
+						return async ({ update }) => {
+							await update();
+							editingUsername = false;
+						};
+					}}
+				>
+					<input
+						class="form-input"
+						name="username"
+						bind:value={usernameDraft}
+						maxlength="40"
+						placeholder="Tu nombre de usuario"
+					/>
+					<div class="username-actions">
+						<button
+							type="button"
+							class="form-button form-button-secondary"
+							onclick={() => (editingUsername = false)}
+						>
+							Cancelar
+						</button>
+						<button type="submit" class="form-button">Guardar</button>
+					</div>
+				</form>
+			{:else}
+				<button class="edit-username-link" onclick={startEditingUsername}>
+					Editar nombre de usuario
+				</button>
+			{/if}
+
+			{#if form?.message}
+				<p class="notice notice-error">{form.message}</p>
+			{/if}
 		</div>
 	</header>
+
+	{#if data.profileError}
+		<p class="notice notice-error">No se pudo cargar tu perfil: {data.profileError}</p>
+	{/if}
+	{#if data.trackerError}
+		<p class="notice notice-error">No se pudo cargar tu catálogo: {data.trackerError}</p>
+	{/if}
 
 	<dl class="stats">
 		<div>
@@ -85,33 +109,53 @@
 		</div>
 		<div>
 			<dt>Viendo</dt>
-			<dd>{data.stats.watching}</dd>
+			<dd>{data.stats.viendo}</dd>
 		</div>
 		<div>
 			<dt>Completados</dt>
-			<dd>{data.stats.completed}</dd>
+			<dd>{data.stats.completado}</dd>
 		</div>
 		<div>
-			<dt>Pendientes</dt>
-			<dd>{data.stats.planToWatch}</dd>
+			<dt>En pausa</dt>
+			<dd>{data.stats.pausa}</dd>
+		</div>
+		<div>
+			<dt>Abandonados</dt>
+			<dd>{data.stats.abandonado}</dd>
+		</div>
+		<div>
+			<dt>Horas vistas (estimado)</dt>
+			<dd>{data.stats.hoursWatched}</dd>
 		</div>
 	</dl>
 
+	{#if data.stats.favoriteGenres.length}
+		<section class="favorite-genres">
+			<h2>Géneros favoritos</h2>
+			<div class="tags">
+				{#each data.stats.favoriteGenres as genre (genre.name)}
+					<span class="tag">{genre.name} · {genre.count}</span>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
 	<section class="saved">
 		<h2>Tus animes guardados</h2>
-		{#if data.errors?.length}
-			<p class="notice notice-error">
-				{data.errors.length} título(s) no se pudieron cargar: {data.errors
-					.map((e) => e.id)
-					.join(', ')}
-			</p>
-		{/if}
 		{#if data.savedAnimes.length === 0}
 			<p class="notice">Todavía no guardaste ningún anime — explora el catálogo para empezar.</p>
 		{:else}
 			<div class="grid">
-				{#each data.savedAnimes as anime (anime.mal_id)}
-					<AnimeCard {anime} />
+				{#each data.savedAnimes as entry (entry.anime_id)}
+					<a class="sleeve" href="/anime/{entry.anime_id}">
+						<div class="sleeve-art">
+							<img src={entry.anime_image} alt={entry.anime_title} loading="lazy" />
+							<span class="stamp {STAMP_CLASS[entry.status] ?? 'stamp-mustard'}">
+								{entry.status}
+							</span>
+						</div>
+						<span class="sleeve-title">{entry.anime_title}</span>
+					</a>
 				{/each}
 			</div>
 		{/if}
@@ -177,18 +221,18 @@
 		font-family: var(--font-mono);
 		font-size: 0.8rem;
 		color: var(--parchment-dim);
+		margin: 0 0 4px;
+	}
+
+	.joined {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		color: var(--parchment-dim);
+		opacity: 0.8;
 		margin: 0 0 12px;
 	}
 
-	.bio {
-		color: var(--parchment);
-		opacity: 0.85;
-		line-height: 1.5;
-		margin: 0 0 6px;
-		max-width: 55ch;
-	}
-
-	.edit-bio-link {
+	.edit-username-link {
 		background: none;
 		border: none;
 		padding: 0;
@@ -199,62 +243,29 @@
 		cursor: pointer;
 	}
 
-	.bio-edit {
+	.username-edit {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
 		max-width: 55ch;
 	}
 
-	.bio-actions {
+	.username-actions {
 		display: flex;
 		gap: 10px;
 	}
 
-	.bio-actions .form-button {
+	.username-actions .form-button {
 		width: auto;
 		padding: 8px 16px;
 		font-size: 0.85rem;
-	}
-
-	.accent-picker {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		align-items: flex-end;
-	}
-
-	.accent-label {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--parchment-dim);
-	}
-
-	.swatches {
-		display: flex;
-		gap: 8px;
-	}
-
-	.swatch {
-		width: 24px;
-		height: 24px;
-		border-radius: 50%;
-		border: 2px solid transparent;
-		cursor: pointer;
-		padding: 0;
-	}
-
-	.swatch.is-selected {
-		border-color: var(--parchment);
 	}
 
 	.stats {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 		gap: 16px;
-		margin: 0 0 40px;
+		margin: 0 0 32px;
 	}
 
 	.stats > div {
@@ -280,6 +291,11 @@
 		margin: 0;
 	}
 
+	.favorite-genres {
+		margin-bottom: 32px;
+	}
+
+	.favorite-genres h2,
 	.saved h2 {
 		font-size: 1.4rem;
 		color: var(--parchment);
@@ -288,10 +304,93 @@
 		border-bottom: 2px solid var(--profile-accent);
 	}
 
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.tag {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		padding: 4px 12px;
+		border-radius: 12px;
+		border: 1px solid var(--stamp-teal);
+		color: var(--stamp-teal);
+	}
+
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-		gap: 20px;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: 16px;
+	}
+
+	.sleeve {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		text-decoration: none;
+	}
+
+	.sleeve-art {
+		position: relative;
+		border-radius: 4px;
+		overflow: hidden;
+		box-shadow: 0 6px 0 var(--ink-800);
+		transition:
+			transform 0.15s ease,
+			box-shadow 0.15s ease;
+	}
+
+	.sleeve:hover .sleeve-art {
+		transform: translateY(-4px);
+		box-shadow:
+			0 6px 0 var(--ink-800),
+			0 0 0 2px var(--color-magenta);
+	}
+
+	.sleeve-art img {
+		width: 100%;
+		aspect-ratio: 2 / 3;
+		object-fit: cover;
+		display: block;
+		background: var(--ink-800);
+	}
+
+	.stamp {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		font-family: var(--font-mono);
+		font-size: 0.6rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		padding: 2px 8px;
+		border-radius: 10px;
+		background: var(--ink-900);
+		color: var(--parchment);
+	}
+
+	.stamp-red {
+		color: var(--stamp-red);
+	}
+
+	.stamp-teal {
+		color: var(--stamp-teal);
+	}
+
+	.stamp-mustard {
+		color: var(--stamp-mustard);
+	}
+
+	.sleeve-title {
+		font-family: var(--font-body);
+		font-weight: 600;
+		font-size: 0.85rem;
+		color: var(--parchment);
+		line-height: 1.3;
 	}
 
 	.notice {
@@ -315,13 +414,8 @@
 			min-width: 0;
 		}
 
-		.bio,
-		.bio-edit {
+		.username-edit {
 			max-width: none;
-		}
-
-		.accent-picker {
-			align-items: center;
 		}
 	}
 </style>
