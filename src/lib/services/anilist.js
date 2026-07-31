@@ -517,6 +517,50 @@ export function getAnimeGenres() {
 }
 
 /**
+ * Airing schedule for a UTC time range (unix seconds) — powers the release
+ * calendar. AniList's `airingSchedules` has no `isAdult` filter arg, so that
+ * field is requested and filtered client-side instead.
+ * @param {{ start: number, end: number }} params
+ * @returns {Promise<{ episode: number, airingAt: number, media: any }[]>}
+ */
+export function getAiringSchedule({ start, end }) {
+	return cached(`airing-schedule:${start}:${end}`, SECTION_CACHE_TTL_MS, async () => {
+		const gql = `
+			query ($start: Int, $end: Int, $page: Int) {
+				Page(page: $page, perPage: 50) {
+					pageInfo { hasNextPage }
+					airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+						episode
+						airingAt
+						media {
+							${MEDIA_CARD_FIELDS}
+							isAdult
+						}
+					}
+				}
+			}
+		`;
+
+		const entries = [];
+		// A week of global releases fits in one or two pages; capped so a bad
+		// ?week= range can't page forever.
+		for (let page = 1; page <= 5; page++) {
+			const data = await queryAniList(gql, { start, end, page });
+			for (const entry of data.Page.airingSchedules) {
+				if (entry.media?.isAdult) continue;
+				entries.push({
+					episode: entry.episode,
+					airingAt: entry.airingAt,
+					media: mapAniListMedia(entry.media)
+				});
+			}
+			if (!data.Page.pageInfo.hasNextPage) break;
+		}
+		return entries;
+	});
+}
+
+/**
  * Fetch details for multiple animes by MAL ID. Individual failures don't
  * abort the batch; they're collected and returned alongside the successful
  * results so callers can surface them in the UI.

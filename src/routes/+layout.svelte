@@ -40,6 +40,7 @@
 
 		<nav>
 			<a href="/">Explorar</a>
+			<a href="/estrenos">Estrenos</a>
 			<button
 				type="button"
 				class="theme-toggle"
