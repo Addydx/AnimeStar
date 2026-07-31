@@ -5,12 +5,13 @@
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
 
-	const myAnimeIds = $derived(new Set(data.myAnimeList.map((item) => item.entry.animeId)));
+	const myAnimeIds = $derived(new Set(data.myAnimeList.map((item) => item.anime_id)));
 
 	const STAMP_CLASS = {
-		watching: 'stamp-red',
-		completed: 'stamp-teal',
-		plan_to_watch: 'stamp-mustard'
+		viendo: 'stamp-red',
+		completado: 'stamp-teal',
+		pausa: 'stamp-mustard',
+		abandonado: 'stamp-mustard'
 	};
 
 	function statusLabel(value) {
@@ -206,12 +207,8 @@
 		{/if}
 	</section>
 
-	{#if data.errors?.length}
-		<p class="notice notice-error">
-			{data.errors.length} título(s) no se pudieron cargar del catálogo: {data.errors
-				.map((e) => e.id)
-				.join(', ')}
-		</p>
+	{#if data.trackerError}
+		<p class="notice notice-error">No se pudo cargar tu catálogo: {data.trackerError}</p>
 	{/if}
 
 	<section>
@@ -220,55 +217,46 @@
 			<p class="notice">Aún no agregaste nada — busca en las estanterías para añadir un título.</p>
 		{:else}
 			<div class="grid">
-				{#each data.myAnimeList as { entry, anime } (entry.id)}
+				{#each data.myAnimeList as entry (entry.id)}
 					<div class="sleeve">
 						<div class="sleeve-art">
-							<img src={anime.images.jpg.image_url} alt={anime.title} />
+							<img src={entry.anime_image} alt={entry.anime_title} />
 							<span class="stamp {STAMP_CLASS[entry.status] ?? 'stamp-mustard'}">
 								{statusLabel(entry.status)}
 							</span>
 						</div>
 						<div class="sleeve-body">
-							<h3><a href="/anime/{anime.mal_id}">{anime.title}</a></h3>
+							<h3><a href="/anime/{entry.anime_id}">{entry.anime_title}</a></h3>
 							<dl class="counter-strip">
 								<div>
-									<dt>Eps</dt>
-									<dd>{anime.episodes ?? '—'}</dd>
-								</div>
-								<div>
-									<dt>Puntaje</dt>
-									<dd>{anime.score ?? '—'}</dd>
-								</div>
-								<div>
-									<dt>Año</dt>
-									<dd>{anime.year ?? '—'}</dd>
+									<dt>Eps. vistos</dt>
+									<dd>{entry.episodes_watched ?? 0}</dd>
 								</div>
 							</dl>
-							{#if anime.genres?.length}
+							{#if entry.genres?.length}
 								<div class="tags">
-									{#each anime.genres.slice(0, 3) as genre (genre.mal_id)}
-										<span class="tag">{genre.name}</span>
+									{#each entry.genres.slice(0, 3) as genre (genre)}
+										<span class="tag">{genre}</span>
 									{/each}
 								</div>
-							{/if}
-							{#if anime.synopsis}
-								<details class="synopsis-toggle">
-									<summary>Sinopsis</summary>
-									<p>{anime.synopsis}</p>
-								</details>
 							{/if}
 							<div class="entry-actions">
 								<form method="POST" action="?/updateStatus" use:enhance class="inline-form">
 									<input type="hidden" name="entryId" value={entry.id} />
-									<select
-										name="status"
-										value={entry.status}
-										onchange={(e) => e.currentTarget.form?.requestSubmit()}
-									>
+									<select name="status">
 										{#each data.statuses as status (status.value)}
-											<option value={status.value}>{status.label}</option>
+											<option value={status.value} selected={status.value === entry.status}>
+												{status.label}
+											</option>
 										{/each}
 									</select>
+									<input
+										type="number"
+										name="episodesWatched"
+										min="0"
+										value={entry.episodes_watched ?? 0}
+										aria-label="Episodios vistos"
+									/>
 									<button type="submit">Guardar</button>
 								</form>
 								<form method="POST" action="?/remove" use:enhance>
@@ -595,9 +583,14 @@
 	}
 
 	.inline-form select,
+	.inline-form input,
 	.inline-form button {
 		font-size: 0.85rem;
 		padding: 6px 10px;
+	}
+
+	.inline-form input[type='number'] {
+		width: 70px;
 	}
 
 	.entry-actions {
