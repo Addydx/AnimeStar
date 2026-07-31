@@ -24,7 +24,11 @@
 	};
 
 	let editingUsername = $state(false);
-	let usernameDraft = $state(profile.username ?? '');
+	// Vacío al montar a propósito: el valor real se asigna en
+	// startEditingUsername() justo antes de mostrar el formulario, que es la
+	// única vez que se lee. Inicializarlo desde `profile` (un $derived) aquí
+	// dispararía el warning state_referenced_locally de Svelte.
+	let usernameDraft = $state('');
 
 	function startEditingUsername() {
 		usernameDraft = profile.username ?? '';
