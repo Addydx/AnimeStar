@@ -1,14 +1,20 @@
 <script>
 	import { onMount } from 'svelte';
+	import { enhance } from '$app/forms';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import CommentThread from '$lib/components/CommentThread.svelte';
 
-	/** @type {{ data: import('./$types').PageData }} */
-	let { data } = $props();
+	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
+	let { data, form } = $props();
 
 	const anime = $derived(data.anime);
 	const characters = $derived(data.characters ?? []);
 	const nextAiringEpisode = $derived(data.nextAiringEpisode);
 	const recommendations = $derived(data.recommendations ?? []);
+	const comments = $derived(data.comments ?? []);
+	const user = $derived(data.user);
+
+	let newComment = $state('');
 
 	const CHARACTER_ROLE_LABELS = {
 		MAIN: 'Principal',
@@ -185,6 +191,55 @@
 			</div>
 		</section>
 	{/if}
+
+	<section class="comments-section">
+		<h2 class="section-title">Comentarios</h2>
+
+		{#if data.commentsError}
+			<p class="notice notice-error">No se pudieron cargar los comentarios: {data.commentsError}</p>
+		{/if}
+
+		{#if user}
+			<form
+				method="POST"
+				action="?/addComment"
+				class="new-comment-form"
+				use:enhance={() => {
+					return async ({ update }) => {
+						await update();
+						newComment = '';
+					};
+				}}
+			>
+				<textarea
+					name="content"
+					bind:value={newComment}
+					maxlength="2000"
+					required
+					placeholder="Comparte tu opinión sobre {anime.title}…"
+				></textarea>
+				<button type="submit" class="form-button">Comentar</button>
+			</form>
+		{:else}
+			<p class="notice">
+				<a href="/signin?callbackUrl=/anime/{anime.mal_id}">Inicia sesión</a> para dejar un comentario.
+			</p>
+		{/if}
+
+		{#if form?.message}
+			<p class="notice notice-error">{form.message}</p>
+		{/if}
+
+		{#if comments.length === 0}
+			<p class="notice">Todavía no hay comentarios — sé el primero.</p>
+		{:else}
+			<ul class="comment-list">
+				{#each comments as comment (comment.id)}
+					<CommentThread {comment} currentUserId={user?.id ?? null} canReply={Boolean(user)} />
+				{/each}
+			</ul>
+		{/if}
+	</section>
 </div>
 
 <style>
@@ -432,8 +487,56 @@
 	}
 
 	.characters,
-	.recommendations {
+	.recommendations,
+	.comments-section {
 		margin-top: 40px;
+	}
+
+	.new-comment-form {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin-bottom: 24px;
+	}
+
+	.new-comment-form textarea {
+		font-family: var(--font-body);
+		font-size: 0.95rem;
+		padding: 10px 12px;
+		border-radius: 4px;
+		border: 1px solid var(--ink-700);
+		background: var(--ink-900);
+		color: var(--parchment);
+		resize: vertical;
+		min-height: 80px;
+	}
+
+	.new-comment-form .form-button {
+		align-self: flex-start;
+		width: auto;
+		padding: 8px 20px;
+	}
+
+	.comment-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.notice {
+		font-family: var(--font-mono);
+		color: var(--parchment-dim);
+	}
+
+	.notice-error {
+		color: var(--stamp-red);
+	}
+
+	.notice a {
+		color: var(--stamp-mustard);
 	}
 
 	.section-title {
