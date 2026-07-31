@@ -1,641 +1,678 @@
 <script>
-	import { enhance } from '$app/forms';
-	import { page as pageStore } from '$app/stores';
-
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
 
-	const myAnimeIds = $derived(new Set(data.myAnimeList.map((item) => item.anime_id)));
+	const SLIDE_COUNT = 6;
+	let currentSlide = $state(0);
 
-	const STAMP_CLASS = {
-		viendo: 'stamp-red',
-		completado: 'stamp-teal',
-		pausa: 'stamp-mustard',
-		abandonado: 'stamp-mustard'
-	};
-
-	function statusLabel(value) {
-		return data.statuses.find((s) => s.value === value)?.label ?? value;
+	function goToSlide(index) {
+		currentSlide = Math.max(0, Math.min(SLIDE_COUNT - 1, index));
 	}
 
-	function pageHref(targetPage) {
-		const params = new URLSearchParams($pageStore.url.searchParams);
-		params.set('page', String(targetPage));
-		return `?${params.toString()}`;
+	function previousSlide() {
+		goToSlide(currentSlide - 1);
 	}
 
-	let debounceTimer;
-	function debouncedSubmit(event) {
-		clearTimeout(debounceTimer);
-		const form = event.currentTarget.form;
-		debounceTimer = setTimeout(() => form?.requestSubmit(), 400);
+	function nextSlide() {
+		goToSlide(currentSlide + 1);
 	}
-	function immediateSubmit(event) {
-		clearTimeout(debounceTimer);
-		event.currentTarget.form?.requestSubmit();
+
+	/** @param {KeyboardEvent} event */
+	function handleCarouselKeydown(event) {
+		if (event.key === 'ArrowLeft') {
+			event.preventDefault();
+			previousSlide();
+		}
+		if (event.key === 'ArrowRight') {
+			event.preventDefault();
+			nextSlide();
+		}
 	}
 </script>
 
-<div class="container">
-	<header class="card-header">
-		<span class="hero-eyebrow">Miembro desde hoy</span>
-		<h1>Mi Tarjeta de Catálogo</h1>
-		<p>Títulos registrados a tu nombre.</p>
+<svelte:window onkeydown={handleCarouselKeydown} />
+
+<svelte:head>
+	<title>Mi Año Otaku — AnimeStar</title>
+	<meta name="description" content="Tus horas, animes, géneros, rachas y logros en AnimeStar." />
+</svelte:head>
+
+<div class="otaku-year">
+	<header class="page-heading">
+		<span class="eyebrow">Tu historia en AnimeStar</span>
+		<h1>Mi Año Otaku</h1>
 	</header>
 
-	<section class="lookup">
-		<h2 class="lookup-title">Buscar en el catálogo</h2>
-		<form method="GET" use:enhance class="filters">
-			<input
-				type="search"
-				name="q"
-				placeholder="Busca en las estanterías…"
-				value={data.query}
-				oninput={debouncedSubmit}
-			/>
-
-			<div class="filter-row">
-				<label>
-					Género
-					<select name="genres" multiple size="4" onchange={immediateSubmit}>
-						{#each data.genres as genre (genre.mal_id)}
-							<option value={genre.mal_id} selected={data.selectedGenres.includes(genre.mal_id)}>
-								{genre.name}
-							</option>
-						{/each}
-					</select>
-				</label>
-
-				<div class="filter-stack">
-					<label>
-						Tipo
-						<select name="type" onchange={immediateSubmit}>
-							<option value="">Cualquiera</option>
-							{#each data.animeTypes as t (t)}
-								<option value={t} selected={data.type === t}>{data.animeTypeLabels[t]}</option>
-							{/each}
-						</select>
-					</label>
-
-					<label>
-						Estado de emisión
-						<select name="status" onchange={immediateSubmit}>
-							<option value="">Cualquiera</option>
-							{#each data.airingStatuses as s (s)}
-								<option value={s} selected={data.status === s}>{data.airingStatusLabels[s]}</option>
-							{/each}
-						</select>
-					</label>
-
-					<label>
-						Ordenar por
-						<select name="order_by" onchange={immediateSubmit}>
-							<option value="">Relevancia</option>
-							{#each data.orderOptions as o (o.value)}
-								<option value={o.value} selected={data.orderBy === o.value}>{o.label}</option>
-							{/each}
-						</select>
-					</label>
-
-					<label>
-						Dirección
-						<select name="sort" onchange={immediateSubmit}>
-							<option value="desc" selected={data.sort === 'desc'}>Mayor a menor</option>
-							<option value="asc" selected={data.sort === 'asc'}>Menor a mayor</option>
-						</select>
-					</label>
-
-					<label>
-						Puntuación mínima
-						<input
-							type="number"
-							name="min_score"
-							min="1"
-							max="10"
-							step="0.1"
-							value={data.minScore}
-							oninput={debouncedSubmit}
-						/>
-					</label>
-
-					<label>
-						Año
-						<input
-							type="number"
-							name="year"
-							min="1917"
-							max="2100"
-							value={data.year}
-							oninput={debouncedSubmit}
-						/>
-					</label>
-				</div>
-			</div>
-
-			<div class="filter-actions">
-				<button type="submit">Buscar</button>
-				<a href="/mis-animes" class="clear-link">Limpiar filtros</a>
-			</div>
-		</form>
-
-		{#if data.genresError}
-			<p class="notice notice-error">Lista de géneros no disponible: {data.genresError}</p>
-		{/if}
-		{#if data.searchError}
-			<p class="notice notice-error">No se pudo buscar: {data.searchError}</p>
-		{/if}
-
-		{#if data.searchResults.length > 0}
-			<div class="grid">
-				{#each data.searchResults as anime (anime.mal_id)}
-					<div class="sleeve result-sleeve">
-						<img src={anime.images.jpg.image_url} alt={anime.title} />
-						<div class="sleeve-body">
-							<h3><a href="/anime/{anime.mal_id}">{anime.title}</a></h3>
-							<p class="meta-line">
-								{anime.type ?? '—'} · {anime.year ?? '—'} · {anime.episodes ?? '?'} eps · ★ {anime.score ??
-									'—'}
-							</p>
-							{#if anime.genres?.length}
-								<div class="tags">
-									{#each anime.genres.slice(0, 3) as genre (genre.mal_id)}
-										<span class="tag">{genre.name}</span>
-									{/each}
-								</div>
-							{/if}
-							{#if anime.synopsis}
-								<details class="synopsis-toggle">
-									<summary>Sinopsis</summary>
-									<p>{anime.synopsis}</p>
-								</details>
-							{/if}
-							{#if myAnimeIds.has(anime.mal_id)}
-								<p class="already-added">✓ Ya en tu catálogo</p>
-							{:else}
-								<form method="POST" action="?/add" use:enhance class="inline-form">
-									<input type="hidden" name="animeId" value={anime.mal_id} />
-									<select name="status">
-										{#each data.statuses as status (status.value)}
-											<option value={status.value}>{status.label}</option>
-										{/each}
-									</select>
-									<button type="submit">Agregar</button>
-								</form>
-							{/if}
-						</div>
-					</div>
+	{#if data.trackerError}
+		<p class="notice notice-error">No pudimos reconstruir tu año: {data.trackerError}</p>
+	{:else if data.isEmpty}
+		<section class="empty-state">
+			<div class="empty-orbit" aria-hidden="true">✦</div>
+			<span class="eyebrow">Tu historia empieza aquí</span>
+			<h2>Aún no hay episodios en tu año otaku</h2>
+			<p>
+				Explora el catálogo y empieza a registrar anime. Tus horas, géneros, rachas y logros
+				aparecerán aquí conforme avances.
+			</p>
+			<a href="/" class="primary-action">Explorar anime</a>
+		</section>
+	{:else}
+		<section class="wrapped" aria-label="Resumen de tu año otaku">
+			<div class="story-progress" aria-label="Progreso del resumen">
+				{#each Array(SLIDE_COUNT) as _, index}
+					<button
+						type="button"
+						class:complete={index <= currentSlide}
+						aria-label="Ir a la tarjeta {index + 1} de {SLIDE_COUNT}"
+						aria-current={index === currentSlide ? 'step' : undefined}
+						onclick={() => goToSlide(index)}
+					>
+						<span></span>
+					</button>
 				{/each}
 			</div>
 
-			{#if data.pagination}
-				<nav class="pagination">
-					{#if data.page > 1}
-						<a href={pageHref(data.page - 1)}>← Anterior</a>
+			<div class="slide-stage" aria-live="polite">
+				{#key currentSlide}
+					{#if currentSlide === 0}
+						<article class="slide slide-intro">
+							<span class="slide-kicker">AnimeStar presenta</span>
+							<h2>Tu año<br />viendo anime</h2>
+							<p>Una mirada a todo lo que viviste episodio a episodio.</p>
+							<button type="button" class="primary-action" onclick={nextSlide}>Empezar</button>
+						</article>
+					{:else if currentSlide === 1}
+						<article class="slide slide-hours">
+							<span class="slide-kicker">Tiempo bien invertido</span>
+							<strong class="giant-number">{data.stats.hoursWatched}</strong>
+							<h2>horas vistas</h2>
+							<p>{data.stats.totalEpisodes} episodios · estimación de 24 minutos por episodio</p>
+						</article>
+					{:else if currentSlide === 2}
+						<article class="slide slide-completed">
+							<span class="slide-kicker">Llegaste hasta los créditos</span>
+							<strong class="giant-number">{data.stats.completado}</strong>
+							<h2>{data.stats.completado === 1 ? 'anime completado' : 'animes completados'}</h2>
+							<p>Cada final también abre la puerta a una nueva historia.</p>
+						</article>
+					{:else if currentSlide === 3}
+						<article class="slide slide-genre">
+							<span class="slide-kicker">Tu género favorito</span>
+							<strong class="giant-word">{data.stats.favoriteGenre?.name ?? 'Por descubrir'}</strong
+							>
+							<p>
+								{data.stats.favoriteGenre
+									? `Aparece en ${data.stats.favoriteGenre.count} de tus animes.`
+									: 'Registra géneros para descubrir tu favorito.'}
+							</p>
+						</article>
+					{:else if currentSlide === 4}
+						<article class="slide slide-streak">
+							<span class="slide-kicker">No rompiste el ritmo</span>
+							<strong class="giant-number">{data.stats.longestStreak}</strong>
+							<h2>{data.stats.longestStreak === 1 ? 'día de racha' : 'días de racha'}</h2>
+							<p>Tu secuencia más larga de días consecutivos con actividad.</p>
+						</article>
+					{:else}
+						<article class="slide slide-finale">
+							<div class="finale-copy">
+								<span class="slide-kicker">Tu año, portada por portada</span>
+								<h2>Esta historia es tuya</h2>
+								<p>Tus incorporaciones más recientes, reunidas en un solo lugar.</p>
+							</div>
+							{#if data.collage.length}
+								<div class="cover-collage">
+									{#each data.collage as anime, index (anime.anime_id)}
+										<a href="/anime/{anime.anime_id}" style="--cover-index: {index}">
+											<img src={anime.anime_image} alt={anime.anime_title} loading="lazy" />
+										</a>
+									{/each}
+								</div>
+							{:else}
+								<div class="finale-mark" aria-hidden="true">✦</div>
+							{/if}
+						</article>
 					{/if}
-					<span class="page-indicator">
-						Página {data.pagination.current_page} de {data.pagination.last_visible_page}
-					</span>
-					{#if data.pagination.has_next_page}
-						<a href={pageHref(data.page + 1)}>Siguiente →</a>
-					{/if}
-				</nav>
-			{/if}
-		{:else if data.query || data.selectedGenres.length || data.type || data.status || data.orderBy || data.minScore || data.year}
-			{#if !data.searchError}
-				<p class="notice">Ningún título coincide con esa búsqueda.</p>
-			{/if}
-		{/if}
-	</section>
+				{/key}
+			</div>
 
-	{#if data.trackerError}
-		<p class="notice notice-error">No se pudo cargar tu catálogo: {data.trackerError}</p>
+			<div class="carousel-controls">
+				<button
+					type="button"
+					class="arrow-button"
+					onclick={previousSlide}
+					disabled={currentSlide === 0}
+					aria-label="Tarjeta anterior">←</button
+				>
+				<span>{currentSlide + 1} / {SLIDE_COUNT}</span>
+				<button
+					type="button"
+					class="arrow-button"
+					onclick={nextSlide}
+					disabled={currentSlide === SLIDE_COUNT - 1}
+					aria-label="Tarjeta siguiente">→</button
+				>
+			</div>
+		</section>
 	{/if}
 
-	<section>
-		<h2 class="lookup-title">En tu catálogo</h2>
-		{#if data.myAnimeList.length === 0}
-			<p class="notice">Aún no agregaste nada — busca en las estanterías para añadir un título.</p>
-		{:else}
-			<div class="grid">
-				{#each data.myAnimeList as entry (entry.id)}
-					<div class="sleeve">
-						<div class="sleeve-art">
-							<img src={entry.anime_image} alt={entry.anime_title} />
-							<span class="stamp {STAMP_CLASS[entry.status] ?? 'stamp-mustard'}">
-								{statusLabel(entry.status)}
-							</span>
-						</div>
-						<div class="sleeve-body">
-							<h3><a href="/anime/{entry.anime_id}">{entry.anime_title}</a></h3>
-							<dl class="counter-strip">
-								<div>
-									<dt>Eps. vistos</dt>
-									<dd>{entry.episodes_watched ?? 0}</dd>
-								</div>
-							</dl>
-							{#if entry.genres?.length}
-								<div class="tags">
-									{#each entry.genres.slice(0, 3) as genre (genre)}
-										<span class="tag">{genre}</span>
-									{/each}
-								</div>
-							{/if}
-							<div class="entry-actions">
-								<form method="POST" action="?/updateStatus" use:enhance class="inline-form">
-									<input type="hidden" name="entryId" value={entry.id} />
-									<select name="status">
-										{#each data.statuses as status (status.value)}
-											<option value={status.value} selected={status.value === entry.status}>
-												{status.label}
-											</option>
-										{/each}
-									</select>
-									<input
-										type="number"
-										name="episodesWatched"
-										min="0"
-										value={entry.episodes_watched ?? 0}
-										aria-label="Episodios vistos"
-									/>
-									<button type="submit">Guardar</button>
-								</form>
-								<form method="POST" action="?/remove" use:enhance>
-									<input type="hidden" name="entryId" value={entry.id} />
-									<button type="submit" class="return">Quitar</button>
-								</form>
-							</div>
-						</div>
-					</div>
-				{/each}
+	<section class="achievements" aria-labelledby="achievements-title">
+		<div class="section-heading">
+			<div>
+				<span class="eyebrow">Colección de insignias</span>
+				<h2 id="achievements-title">Tus logros</h2>
 			</div>
-		{/if}
+			<span class="achievement-count">
+				{data.achievements.filter((achievement) => achievement.unlocked).length} / {data
+					.achievements.length}
+				desbloqueados
+			</span>
+		</div>
+
+		<div class="achievement-grid">
+			{#each data.achievements as achievement (achievement.id)}
+				<article class="achievement" class:unlocked={achievement.unlocked}>
+					<div class="badge" aria-hidden="true">
+						{achievement.unlocked ? achievement.icon : '◆'}
+					</div>
+					<div>
+						<span class="achievement-state">
+							{achievement.unlocked ? 'Desbloqueado' : 'Bloqueado'}
+						</span>
+						<h3>{achievement.name}</h3>
+						<p>{achievement.description}</p>
+					</div>
+				</article>
+			{/each}
+		</div>
 	</section>
 </div>
 
 <style>
-	.container {
-		width: 100%;
+	.otaku-year {
+		width: min(1180px, 100%);
+		margin: 0 auto;
 	}
 
-	.card-header {
-		text-align: center;
-		margin-bottom: 40px;
+	.page-heading {
+		margin-bottom: 22px;
 	}
 
-	.hero-eyebrow {
+	.page-heading h1,
+	.section-heading h2 {
+		margin: 4px 0 0;
+		color: var(--parchment);
+	}
+
+	.page-heading h1 {
+		font-size: clamp(2.4rem, 6vw, 4.5rem);
+	}
+
+	.eyebrow,
+	.slide-kicker,
+	.achievement-state,
+	.achievement-count {
 		font-family: var(--font-mono);
 		font-size: 0.7rem;
+		font-weight: 600;
 		text-transform: uppercase;
-		letter-spacing: 0.2em;
+		letter-spacing: 0.15em;
+	}
+
+	.eyebrow {
 		color: var(--stamp-mustard);
 	}
 
-	.card-header h1 {
-		font-size: 3rem;
-		margin: 8px 0 6px;
-		color: var(--parchment);
+	.wrapped {
+		border-radius: 12px;
 	}
 
-	.card-header p {
-		color: var(--parchment-dim);
-		margin: 0;
-	}
-
-	.lookup {
-		background: var(--ink-800);
-		border: 1px dashed var(--parchment-dim);
-		border-radius: 6px;
-		padding: 24px;
-		margin-bottom: 44px;
-	}
-
-	.lookup-title {
-		font-size: 1.4rem;
-		margin: 0 0 16px;
-		color: var(--parchment);
-	}
-
-	.filters {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		margin-bottom: 8px;
-	}
-
-	.filters > input[type='search'] {
-		padding: 10px 14px;
-		border-radius: 4px;
-		border: 1px solid var(--ink-700);
-		background: var(--ink-900);
-		color: var(--parchment);
-		font-family: var(--font-body);
-	}
-
-	.filter-row {
-		display: flex;
-		gap: 20px;
-		flex-wrap: wrap;
-	}
-
-	.filter-stack {
+	.story-progress {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-		gap: 12px;
-		flex: 1;
-		align-content: start;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 7px;
+		padding: 0 4px 12px;
 	}
 
-	.filters label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--parchment-dim);
-	}
-
-	button,
-	select,
-	.filters input {
-		padding: 8px 12px;
-		border-radius: 4px;
-		border: 1px solid var(--ink-700);
-		background: var(--ink-900);
-		color: var(--parchment);
-		font-family: var(--font-body);
+	.story-progress button {
+		height: 12px;
+		padding: 4px 0;
+		border: 0;
+		background: transparent;
 		cursor: pointer;
 	}
 
-	.filters select[multiple] {
-		cursor: default;
+	.story-progress span {
+		display: block;
+		height: 4px;
+		border-radius: 999px;
+		background: var(--ink-700);
+		transition: background-color 0.25s ease;
 	}
 
-	.filter-actions {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-	}
-
-	.filter-actions button {
+	.story-progress button.complete span {
 		background: var(--stamp-mustard);
-		border-color: var(--stamp-mustard);
-		color: var(--ink-900);
-		font-weight: 600;
 	}
 
-	.clear-link {
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		color: var(--parchment-dim);
-		text-decoration: underline;
+	.slide-stage {
+		min-height: min(72vh, 680px);
 	}
 
-	.clear-link:hover {
-		color: var(--stamp-mustard);
+	.slide {
+		min-height: min(72vh, 680px);
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: clamp(32px, 7vw, 90px);
+		border: 1px solid color-mix(in srgb, var(--parchment) 22%, transparent);
+		border-radius: 12px;
+		text-align: center;
+		color: var(--panel-ink);
+		overflow: hidden;
+		box-shadow: 0 10px 0 var(--ink-800);
+		animation: slide-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 	}
 
-	button:hover {
-		filter: brightness(1.1);
+	.slide-intro {
+		background:
+			radial-gradient(
+				circle at 80% 20%,
+				color-mix(in srgb, var(--color-magenta) 80%, transparent),
+				transparent 32%
+			),
+			linear-gradient(145deg, var(--color-plum), var(--color-void));
 	}
 
-	.return {
-		background: transparent;
-		border-color: var(--stamp-red);
-		color: var(--stamp-red);
+	.slide-hours {
+		background: linear-gradient(145deg, #382354, #6c5ca8 70%, #9c5faa);
 	}
 
-	.return:hover {
-		background: var(--stamp-red);
-		color: var(--parchment);
+	.slide-completed {
+		background: linear-gradient(160deg, #174044, #4a3b70 60%, #241b3d);
 	}
 
-	.grid {
+	.slide-genre {
+		background:
+			radial-gradient(circle at 50% 110%, #9c5faa, transparent 50%),
+			linear-gradient(135deg, #241b3d, #503a70);
+	}
+
+	.slide-streak {
+		background:
+			radial-gradient(circle at 50% 105%, #b24d76, transparent 48%),
+			linear-gradient(150deg, #281438, #6d315f);
+	}
+
+	.slide-finale {
+		position: relative;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-		gap: 24px;
+		grid-template-columns: minmax(220px, 0.8fr) minmax(300px, 1.2fr);
+		gap: clamp(24px, 5vw, 64px);
+		background: linear-gradient(145deg, #0d0710, #352450);
+		text-align: left;
 	}
 
-	.sleeve {
-		background: var(--paper-100);
+	.slide-kicker {
+		color: #dad5ec;
+		opacity: 0.82;
+	}
+
+	.slide h2 {
+		max-width: 900px;
+		margin: 10px 0;
+		font-size: clamp(2.2rem, 7vw, 6.5rem);
+		line-height: 0.92;
+		color: #f4f0fb;
+	}
+
+	.slide p {
+		max-width: 620px;
+		margin: 12px 0 0;
+		font-size: clamp(0.95rem, 2vw, 1.2rem);
+		line-height: 1.55;
+		color: #dad5ec;
+	}
+
+	.giant-number,
+	.giant-word {
+		display: block;
+		font-family: var(--font-display);
+		font-weight: 400;
+		line-height: 0.82;
+		color: #f4f0fb;
+		text-wrap: balance;
+	}
+
+	.giant-number {
+		margin-top: 20px;
+		font-size: clamp(8rem, 28vw, 20rem);
+	}
+
+	.giant-word {
+		max-width: 100%;
+		margin: 30px 0 18px;
+		font-size: clamp(4.5rem, 15vw, 11rem);
+	}
+
+	.primary-action {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: fit-content;
+		margin-top: 28px;
+		padding: 12px 24px;
+		border: 2px solid #f4f0fb;
+		border-radius: 999px;
+		background: #f4f0fb;
+		font-family: var(--font-body);
+		font-weight: 700;
+		color: #241b3d;
+		text-decoration: none;
+		cursor: pointer;
+		transition:
+			transform 0.15s ease,
+			box-shadow 0.15s ease;
+	}
+
+	.primary-action:hover,
+	.primary-action:focus-visible {
+		transform: translateY(-2px);
+		box-shadow: 0 5px 0 color-mix(in srgb, #0d0710 65%, transparent);
+	}
+
+	.finale-copy {
+		position: relative;
+		z-index: 1;
+	}
+
+	.finale-copy h2 {
+		font-size: clamp(3rem, 7vw, 6rem);
+	}
+
+	.cover-collage {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 8px;
+		transform: rotate(2deg) scale(1.08);
+	}
+
+	.cover-collage a {
+		min-width: 0;
 		border-radius: 4px;
 		overflow: hidden;
-		display: flex;
-		flex-direction: column;
-		box-shadow: 0 6px 0 var(--ink-800);
+		box-shadow: 0 5px 0 rgb(13 7 16 / 45%);
+		animation: cover-in 0.4s calc(var(--cover-index) * 45ms) ease both;
 	}
 
-	.result-sleeve {
-		flex-direction: row;
-		align-items: stretch;
+	.cover-collage a:nth-child(3n + 1) {
+		transform: translateY(18px);
 	}
 
-	.result-sleeve img {
-		width: 100px;
-		flex-shrink: 0;
-		object-fit: cover;
-	}
-
-	.sleeve-art {
-		position: relative;
-	}
-
-	.sleeve-art img {
-		width: 100%;
-		height: 220px;
-		object-fit: cover;
+	.cover-collage img {
 		display: block;
+		width: 100%;
+		aspect-ratio: 2 / 3;
+		object-fit: cover;
 	}
 
-	.stamp {
-		position: absolute;
-		top: 14px;
-		right: 10px;
-		font-family: var(--font-display);
-		font-size: 0.85rem;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		padding: 3px 14px;
-		color: var(--parchment);
-		border: 2px solid currentColor;
-		border-radius: 2px;
-		transform: rotate(8deg);
-		background: var(--ink-900);
-		box-shadow: 0 0 0 2px var(--ink-900);
-	}
-
-	.stamp-red {
-		color: var(--stamp-red);
-	}
-
-	.stamp-teal {
-		color: var(--stamp-teal);
-	}
-
-	.stamp-mustard {
+	.finale-mark {
+		display: grid;
+		place-items: center;
+		font-size: clamp(8rem, 22vw, 16rem);
 		color: var(--stamp-mustard);
+		text-shadow: 0 0 60px var(--stamp-red);
 	}
 
-	.sleeve-body {
-		padding: 14px;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		flex: 1;
-	}
-
-	.sleeve-body h3 {
-		font-family: var(--font-body);
-		font-weight: 600;
-		font-size: 1rem;
-		margin: 0;
-		line-height: 1.3;
-	}
-
-	.sleeve-body h3 a {
-		color: var(--ink-text);
-		text-decoration: none;
-	}
-
-	.sleeve-body h3 a:hover {
-		text-decoration: underline;
-	}
-
-	.meta-line {
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		color: var(--ink-text);
-		opacity: 0.7;
-		margin: 0;
-	}
-
-	.tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-
-	.tag {
-		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		padding: 2px 8px;
-		border-radius: 10px;
-		border: 1px solid var(--stamp-teal);
-		color: var(--stamp-teal);
-	}
-
-	.synopsis-toggle {
-		font-size: 0.8rem;
-		color: var(--ink-text);
-	}
-
-	.synopsis-toggle summary {
-		cursor: pointer;
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		opacity: 0.7;
-	}
-
-	.synopsis-toggle p {
-		margin: 8px 0 0;
-		line-height: 1.5;
-		opacity: 0.85;
-	}
-
-	.counter-strip {
-		display: flex;
-		gap: 8px;
-	}
-
-	.counter-strip > div {
-		background: var(--ink-900);
-		border-radius: 3px;
-		padding: 4px 8px;
-		flex: 1;
-		text-align: center;
-	}
-
-	.counter-strip dt {
-		font-family: var(--font-mono);
-		font-size: 0.6rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		color: var(--stamp-mustard);
-	}
-
-	.counter-strip dd {
-		font-family: var(--font-mono);
-		font-variant-numeric: tabular-nums;
-		font-size: 1rem;
-		color: var(--parchment);
-		margin: 0;
-	}
-
-	.inline-form {
-		display: flex;
-		gap: 8px;
-		flex-wrap: wrap;
-	}
-
-	.inline-form select,
-	.inline-form input,
-	.inline-form button {
-		font-size: 0.85rem;
-		padding: 6px 10px;
-	}
-
-	.inline-form input[type='number'] {
-		width: 70px;
-	}
-
-	.entry-actions {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		margin-top: auto;
-	}
-
-	.already-added {
-		font-size: 0.9rem;
-		color: var(--stamp-teal);
-		margin: 0;
-	}
-
-	.pagination {
+	.carousel-controls {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 20px;
-		margin-top: 24px;
+		gap: 18px;
+		padding-top: 24px;
 		font-family: var(--font-mono);
-	}
-
-	.pagination a {
-		color: var(--stamp-mustard);
-		text-decoration: none;
-		font-weight: 600;
-	}
-
-	.pagination a:hover {
-		text-decoration: underline;
-	}
-
-	.page-indicator {
+		font-size: 0.75rem;
 		color: var(--parchment-dim);
+	}
+
+	.arrow-button {
+		width: 46px;
+		height: 46px;
+		border: 1px solid var(--ink-700);
+		border-radius: 50%;
+		background: var(--ink-800);
+		font-size: 1.3rem;
+		color: var(--parchment);
+		cursor: pointer;
+	}
+
+	.arrow-button:hover:not(:disabled),
+	.arrow-button:focus-visible:not(:disabled) {
+		border-color: var(--stamp-mustard);
+		color: var(--stamp-mustard);
+	}
+
+	.arrow-button:disabled {
+		opacity: 0.3;
+		cursor: not-allowed;
+	}
+
+	.empty-state {
+		min-height: 54vh;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: clamp(32px, 7vw, 80px);
+		border: 1px dashed var(--ink-700);
+		border-radius: 12px;
+		background: linear-gradient(145deg, var(--ink-800), var(--ink-900));
+		text-align: center;
+	}
+
+	.empty-orbit {
+		width: 84px;
+		height: 84px;
+		display: grid;
+		place-items: center;
+		margin-bottom: 24px;
+		border: 1px solid var(--stamp-mustard);
+		border-radius: 50%;
+		font-size: 2rem;
+		color: var(--stamp-mustard);
+		box-shadow: 0 0 50px color-mix(in srgb, var(--stamp-red) 35%, transparent);
+	}
+
+	.empty-state h2 {
+		max-width: 700px;
+		margin: 10px 0;
+		font-size: clamp(2.2rem, 6vw, 4.5rem);
+		line-height: 1;
+		color: var(--parchment);
+	}
+
+	.empty-state p {
+		max-width: 590px;
+		margin: 8px 0 0;
+		line-height: 1.6;
+		color: var(--parchment-dim);
+	}
+
+	.achievements {
+		padding-top: 72px;
+	}
+
+	.section-heading {
+		display: flex;
+		align-items: end;
+		justify-content: space-between;
+		gap: 24px;
+		margin-bottom: 22px;
+	}
+
+	.section-heading h2 {
+		font-size: clamp(2rem, 5vw, 3.4rem);
+	}
+
+	.achievement-count {
+		color: var(--parchment-dim);
+	}
+
+	.achievement-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+		gap: 14px;
+	}
+
+	.achievement {
+		display: grid;
+		grid-template-columns: 64px 1fr;
+		gap: 16px;
+		align-items: start;
+		padding: 20px;
+		border: 1px solid var(--paper-300);
+		border-radius: 8px;
+		background: color-mix(in srgb, var(--ink-800) 75%, var(--ink-900));
+		filter: grayscale(1);
+		opacity: 0.52;
+	}
+
+	.achievement.unlocked {
+		border-color: var(--stamp-mustard);
+		background: linear-gradient(
+			145deg,
+			var(--ink-800),
+			color-mix(in srgb, var(--stamp-red) 25%, var(--ink-800))
+		);
+		filter: none;
+		opacity: 1;
+		box-shadow: 0 5px 0 var(--ink-800);
+	}
+
+	.badge {
+		width: 64px;
+		height: 64px;
+		display: grid;
+		place-items: center;
+		border: 2px solid var(--paper-300);
+		border-radius: 50%;
+		background: var(--ink-900);
+		font-size: 1.75rem;
+		color: var(--paper-300);
+	}
+
+	.unlocked .badge {
+		border-color: var(--stamp-mustard);
+		box-shadow: inset 0 0 18px color-mix(in srgb, var(--stamp-mustard) 25%, transparent);
+	}
+
+	.achievement-state {
+		color: var(--parchment-dim);
+	}
+
+	.unlocked .achievement-state {
+		color: var(--stamp-mustard);
+	}
+
+	.achievement h3 {
+		margin: 5px 0;
+		font-size: 1.25rem;
+		color: var(--parchment);
+	}
+
+	.achievement p {
+		margin: 0;
 		font-size: 0.85rem;
+		line-height: 1.45;
+		color: var(--parchment-dim);
 	}
 
 	.notice {
+		padding: 18px;
+		border-radius: 6px;
 		font-family: var(--font-mono);
 		color: var(--parchment-dim);
+		background: var(--ink-800);
 	}
 
 	.notice-error {
 		color: var(--stamp-red);
+	}
+
+	@keyframes slide-in {
+		from {
+			opacity: 0;
+			transform: translateX(24px) scale(0.985);
+		}
+		to {
+			opacity: 1;
+			transform: translateX(0) scale(1);
+		}
+	}
+
+	@keyframes cover-in {
+		from {
+			opacity: 0;
+			transform: translateY(18px) scale(0.95);
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
+	@media (max-width: 720px) {
+		.slide-stage,
+		.slide {
+			min-height: 68vh;
+		}
+
+		.slide-finale {
+			grid-template-columns: 1fr;
+			align-content: center;
+			text-align: center;
+		}
+
+		.cover-collage {
+			grid-template-columns: repeat(5, 1fr);
+			transform: rotate(1deg);
+		}
+
+		.section-heading {
+			align-items: flex-start;
+			flex-direction: column;
+		}
+	}
+
+	@media (max-width: 440px) {
+		.slide {
+			padding: 28px 18px;
+		}
+
+		.cover-collage {
+			grid-template-columns: repeat(4, 1fr);
+		}
+
+		.achievement {
+			grid-template-columns: 52px 1fr;
+		}
+
+		.badge {
+			width: 52px;
+			height: 52px;
+			font-size: 1.4rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.slide,
+		.cover-collage a {
+			animation: none;
+		}
+
+		.primary-action,
+		.story-progress span {
+			transition: none;
+		}
 	}
 </style>

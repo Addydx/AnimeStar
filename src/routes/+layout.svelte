@@ -72,7 +72,7 @@
 				{/if}
 			</button>
 			{#if user}
-				<a href="/mis-animes">Mi Catálogo</a>
+				<a href="/mis-animes">Mi Año Otaku</a>
 				<ProfileMenu {user} {profile} />
 			{:else}
 				<a href="/signin" class="stub stub-accent">Obtén tu Tarjeta</a>

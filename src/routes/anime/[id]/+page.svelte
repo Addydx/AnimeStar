@@ -151,9 +151,9 @@
 			</dl>
 
 			<div class="actions">
-				<a class="add-link" href="/mis-animes?q={encodeURIComponent(anime.title)}"
-					>Buscar en Mi Catálogo →</a
-				>
+				{#if user}
+					<a class="add-link" href="/mis-animes">Ver Mi Año Otaku →</a>
+				{/if}
 				<a class="mal-link" href={anime.url} target="_blank" rel="noopener noreferrer"
 					>Ver en AniList</a
 				>
