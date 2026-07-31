@@ -97,6 +97,10 @@
 				<p class="notice notice-error">{form.message}</p>
 			{/if}
 		</div>
+
+		<form method="POST" action="/signout" class="signout-form">
+			<button type="submit" class="signout-button">Cerrar sesión</button>
+		</form>
 	</header>
 
 	{#if data.profileError}
@@ -213,6 +217,31 @@
 	.identity {
 		flex: 1;
 		min-width: 200px;
+	}
+
+	.signout-form {
+		margin-left: auto;
+	}
+
+	.signout-button {
+		padding: 9px 14px;
+		border: 1px solid var(--panel-accent);
+		border-radius: 4px;
+		background: transparent;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--panel-ink);
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
+	}
+
+	.signout-button:hover,
+	.signout-button:focus-visible {
+		border-color: var(--stamp-red);
+		background: var(--stamp-red-dim);
 	}
 
 	.identity h1 {
@@ -421,6 +450,10 @@
 
 		.identity {
 			min-width: 0;
+		}
+
+		.signout-form {
+			margin-left: 0;
 		}
 
 		.username-edit {
