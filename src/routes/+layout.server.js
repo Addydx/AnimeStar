@@ -1,6 +1,9 @@
 /** @type {import('./$types').LayoutServerLoad} */
-export async function load({ locals: { getSession } }) {
+export async function load({ locals: { safeGetSession }, cookies }) {
+	const { session, user } = await safeGetSession();
 	return {
-		session: await getSession()
+		session,
+		user,
+		cookies: cookies.getAll()
 	};
 }

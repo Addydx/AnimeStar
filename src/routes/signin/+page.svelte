@@ -1,5 +1,9 @@
 <script>
 	import { page } from '$app/stores';
+	import { goto } from '$app/navigation';
+
+	/** @type {{ data: import('./$types').PageData }} */
+	let { data } = $props();
 
 	const callbackUrl = $derived($page.url.searchParams.get('callbackUrl') ?? '/');
 
@@ -8,7 +12,6 @@
 
 	let email = $state('');
 	let password = $state('');
-	let username = $state('');
 	let confirmPassword = $state('');
 
 	/** @type {Record<string, string>} */
@@ -40,12 +43,6 @@
 		}
 
 		if (activeTab === 'register') {
-			if (!username.trim()) {
-				next.username = 'Elige un nombre de usuario.';
-			} else if (username.trim().length < 3) {
-				next.username = 'Debe tener al menos 3 caracteres.';
-			}
-
 			if (!confirmPassword) {
 				next.confirmPassword = 'Confirma tu contraseña.';
 			} else if (confirmPassword !== password) {
@@ -64,8 +61,28 @@
 
 		submitting = true;
 		success = false;
-		await new Promise((resolve) => setTimeout(resolve, 1200));
+
+		if (activeTab === 'login') {
+			const { error } = await data.supabase.auth.signInWithPassword({ email, password });
+			submitting = false;
+			if (error) {
+				errors = { form: 'Correo o contraseña incorrectos.' };
+				return;
+			}
+			await goto(callbackUrl);
+			return;
+		}
+
+		const { error } = await data.supabase.auth.signUp({
+			email,
+			password,
+			options: { emailRedirectTo: `${location.origin}/auth/callback?next=${callbackUrl}` }
+		});
 		submitting = false;
+		if (error) {
+			errors = { form: error.message };
+			return;
+		}
 		success = true;
 	}
 </script>
@@ -90,14 +107,6 @@
 	</aside>
 
 	<div class="form-panel">
-		<form method="POST" action="/auth/signin/google" class="google-form">
-			<input type="hidden" name="csrfToken" />
-			<input type="hidden" name="callbackUrl" value={callbackUrl} />
-			<button type="submit" class="form-button">Continuar con Google</button>
-		</form>
-
-		<div class="divider"><span>o</span></div>
-
 		<div class="form-tabs" role="tablist">
 			<button
 				type="button"
@@ -122,25 +131,6 @@
 		</div>
 
 		<form class="mock-form" onsubmit={handleSubmit} novalidate>
-			{#if activeTab === 'register'}
-				<div class="form-field">
-					<label class="form-label" for="username">Nombre de usuario</label>
-					<input
-						id="username"
-						class="form-input"
-						class:has-error={errors.username}
-						type="text"
-						bind:value={username}
-						aria-describedby={errors.username ? 'username-error' : undefined}
-						aria-invalid={Boolean(errors.username)}
-						disabled={submitting}
-					/>
-					{#if errors.username}
-						<span class="form-error" id="username-error">{errors.username}</span>
-					{/if}
-				</div>
-			{/if}
-
 			<div class="form-field">
 				<label class="form-label" for="email">Correo electrónico</label>
 				<input
@@ -194,6 +184,10 @@
 				</div>
 			{/if}
 
+			{#if errors.form}
+				<p class="form-error">{errors.form}</p>
+			{/if}
+
 			<button type="submit" class="form-button form-button-secondary" disabled={submitting}>
 				{#if submitting}
 					<span class="form-spinner" aria-hidden="true"></span>
@@ -205,8 +199,7 @@
 
 			{#if success}
 				<p class="form-success">
-					✓ Vista previa completa. El acceso con correo aún no está conectado a un backend real —
-					usa "Continuar con Google" para iniciar sesión de verdad.
+					✓ Revisa tu correo para confirmar tu cuenta antes de iniciar sesión.
 				</p>
 			{/if}
 		</form>
@@ -314,31 +307,6 @@
 		padding: 48px 40px;
 		display: flex;
 		flex-direction: column;
-	}
-
-	.google-form {
-		margin: 0;
-	}
-
-	.divider {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		margin: 24px 0;
-		color: var(--ink-text);
-		opacity: 0.5;
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		text-transform: uppercase;
-	}
-
-	.divider::before,
-	.divider::after {
-		content: '';
-		flex: 1;
-		height: 1px;
-		background: var(--ink-text);
-		opacity: 0.3;
 	}
 
 	.mock-form {

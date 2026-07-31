@@ -4,16 +4,9 @@
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
 
-	const user = $derived(data.session.user);
+	const user = $derived(data.user);
 
-	const initials = $derived(
-		(user.name ?? user.email ?? '?')
-			.trim()
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0]?.toUpperCase())
-			.join('')
-	);
+	const initials = $derived((user.email ?? '?').trim().slice(0, 2).toUpperCase());
 
 	const ACCENTS = [
 		{ id: 'magenta', label: 'Magenta', value: 'var(--color-magenta)' },
@@ -46,16 +39,11 @@
 <div class="profile" style="--profile-accent: {accent.value}">
 	<header class="profile-header">
 		<div class="avatar">
-			{#if user.image}
-				<img src={user.image} alt={user.name ?? 'Avatar'} />
-			{:else}
-				<span class="avatar-initials">{initials}</span>
-			{/if}
+			<span class="avatar-initials">{initials}</span>
 		</div>
 
 		<div class="identity">
-			<h1>{user.name ?? 'Sin nombre'}</h1>
-			<p class="email">{user.email}</p>
+			<h1>{user.email}</h1>
 
 			{#if editingBio}
 				<div class="bio-edit">

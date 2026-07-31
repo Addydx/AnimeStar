@@ -1,12 +1,23 @@
 <script>
+	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
 	import favicon from '$lib/assets/favicon.svg';
 	import '$lib/styles/forms.css';
 
 	/** @type {{ children: import('svelte').Snippet, data: import('./$types').LayoutData }} */
 	let { children, data } = $props();
-</script>
+	let { supabase, session, user } = $derived(data);
 
-<slot data={data} />
+	onMount(() => {
+		const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+			if (newSession?.expires_at !== session?.expires_at) {
+				invalidate('supabase:auth');
+			}
+		});
+
+		return () => authListener.subscription.unsubscribe();
+	});
+</script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
@@ -21,13 +32,13 @@
 
 		<nav>
 			<a href="/">Explorar</a>
-			{#if data.session?.user}
+			{#if user}
 				<a href="/mis-animes">Mi Catálogo</a>
 				<a href="/perfil">Perfil</a>
-				<a href="/auth/signout" class="stub">
-					Cerrar sesión
-					<span class="stub-name">{data.session.user.name ?? data.session.user.email}</span>
-				</a>
+				<form method="POST" action="/signout" class="stub">
+					<span class="stub-name">{user.email}</span>
+					<button type="submit" class="stub-signout">Cerrar sesión</button>
+				</form>
 			{:else}
 				<a href="/signin" class="stub stub-accent">Obtén tu Tarjeta</a>
 			{/if}
@@ -170,6 +181,26 @@
 		font-size: 0.7rem;
 		font-weight: 400;
 		color: var(--parchment-dim);
+	}
+
+	.stub-signout {
+		background: none;
+		border: none;
+		padding: 0;
+		font-family: inherit;
+		color: var(--parchment);
+		font-weight: 600;
+		font-size: 0.95rem;
+		cursor: pointer;
+		border-bottom: 2px solid transparent;
+		transition:
+			color 0.15s,
+			border-color 0.15s;
+	}
+
+	.stub-signout:hover {
+		color: var(--stamp-mustard);
+		border-bottom-color: var(--stamp-mustard);
 	}
 
 	.stub-accent {
