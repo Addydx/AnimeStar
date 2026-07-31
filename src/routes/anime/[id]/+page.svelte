@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import AnimeCard from '$lib/components/AnimeCard.svelte';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -7,6 +8,7 @@
 	const anime = $derived(data.anime);
 	const characters = $derived(data.characters ?? []);
 	const nextAiringEpisode = $derived(data.nextAiringEpisode);
+	const recommendations = $derived(data.recommendations ?? []);
 
 	const CHARACTER_ROLE_LABELS = {
 		MAIN: 'Principal',
@@ -167,6 +169,18 @@
 							<span class="character-role">{roleLabel(character.role)}</span>
 						</div>
 					</div>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
+	{#if recommendations.length}
+		<section class="recommendations">
+			<h2 class="section-title">También te podría interesar</h2>
+			<p class="section-subtitle">Por género y tags en común con {anime.title}.</p>
+			<div class="recommendation-grid">
+				{#each recommendations as candidate (candidate.mal_id)}
+					<AnimeCard anime={candidate} />
 				{/each}
 			</div>
 		</section>
@@ -417,7 +431,8 @@
 		}
 	}
 
-	.characters {
+	.characters,
+	.recommendations {
 		margin-top: 40px;
 	}
 
@@ -427,6 +442,23 @@
 		margin: 0 0 20px;
 		padding-bottom: 8px;
 		border-bottom: 2px solid var(--color-purple);
+	}
+
+	.recommendations .section-title {
+		margin-bottom: 4px;
+	}
+
+	.section-subtitle {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		color: var(--parchment-dim);
+		margin: 0 0 20px;
+	}
+
+	.recommendation-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+		gap: 20px;
 	}
 
 	.character-grid {
