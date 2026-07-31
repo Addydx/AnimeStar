@@ -102,7 +102,7 @@
 		font-family: var(--font-mono);
 		font-size: 0.7rem;
 		color: var(--ink-text);
-		opacity: 0.55;
+		opacity: 0.7;
 	}
 
 	.comment-content {

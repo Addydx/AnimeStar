@@ -254,19 +254,23 @@
 		font-size: 0.7rem;
 		text-transform: uppercase;
 		letter-spacing: 0.2em;
-		color: var(--stamp-mustard);
+		/* panel-accent/panel-ink, no stamp-mustard/parchment: este bloque va
+		   sobre .branding, un panel oscuro decorativo que no se invierte con
+		   el tema — esos tokens sí se invierten y en modo claro quedaban casi
+		   del mismo color que el fondo. */
+		color: var(--panel-accent);
 		position: relative;
 	}
 
 	.branding h1 {
 		font-size: 2.4rem;
 		margin: 12px 0 16px;
-		color: var(--parchment);
+		color: var(--panel-ink);
 		position: relative;
 	}
 
 	.branding p {
-		color: var(--parchment-dim);
+		color: var(--panel-ink-dim);
 		line-height: 1.6;
 		margin: 0 0 24px;
 		position: relative;
@@ -286,7 +290,7 @@
 	.perks li {
 		font-family: var(--font-body);
 		font-size: 0.9rem;
-		color: var(--parchment);
+		color: var(--panel-ink);
 		padding-left: 20px;
 		position: relative;
 	}
@@ -319,7 +323,7 @@
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
 		color: var(--ink-text);
-		opacity: 0.6;
+		opacity: 0.7;
 		margin: 24px 0 0;
 		text-align: center;
 	}

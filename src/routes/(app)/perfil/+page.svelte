@@ -218,21 +218,24 @@
 	.identity h1 {
 		font-size: 2rem;
 		margin: 0 0 4px;
-		color: var(--parchment);
+		/* --panel-ink, no --parchment: este texto va sobre el panel oscuro
+		   decorativo (el gradiente de .profile-header), que no se invierte
+		   con el tema — --parchment sí, y en modo claro quedaba del mismo
+		   color que el fondo. */
+		color: var(--panel-ink);
 	}
 
 	.email {
 		font-family: var(--font-mono);
 		font-size: 0.8rem;
-		color: var(--parchment-dim);
+		color: var(--panel-ink-dim);
 		margin: 0 0 4px;
 	}
 
 	.joined {
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
-		color: var(--parchment-dim);
-		opacity: 0.8;
+		color: var(--panel-ink-dim);
 		margin: 0 0 12px;
 	}
 
@@ -243,7 +246,7 @@
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
 		text-decoration: underline;
-		color: var(--profile-accent);
+		color: var(--panel-accent);
 		cursor: pointer;
 	}
 
@@ -284,7 +287,9 @@
 		font-size: 0.7rem;
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
-		color: var(--profile-accent);
+		/* stamp-mustard, no profile-accent: color-magenta sobre --ink-800
+		   fallaba WCAG AA (4.27:1) en modo claro. */
+		color: var(--stamp-mustard);
 		margin: 0 0 6px;
 	}
 

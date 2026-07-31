@@ -128,8 +128,9 @@
 	}
 
 	.week-link.is-disabled {
+		/* --parchment-dim ya es la variante "apagada"; una opacity adicional
+		   de 0.4 la dejaba en 1.76:1 sobre --ink-800 (falla WCAG AA). */
 		color: var(--parchment-dim);
-		opacity: 0.4;
 		pointer-events: none;
 	}
 

@@ -112,6 +112,15 @@
 		--parchment: var(--color-lavender);
 		--parchment-dim: #a39db8; /* lavanda 70% + violeta oscuro 30% */
 
+		/* Tinta para paneles decorativos oscuros (encabezado de perfil, aside
+		   de signin) que se mantienen oscuros en ambos temas — a diferencia de
+		   --parchment, que se invierte con el tema, estos NO se redefinen en
+		   el bloque de modo claro, así que su contraste sobre esos paneles se
+		   mantiene válido siempre. Ver WCAG AA (4.5:1) verificado en ambos temas. */
+		--panel-ink: var(--color-lavender);
+		--panel-ink-dim: #b9b2cf;
+		--panel-accent: #a89bc4;
+
 		--font-display: 'Staatliches', sans-serif;
 		--font-body: 'IBM Plex Sans', system-ui, sans-serif;
 		--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -134,7 +143,7 @@
 		--stamp-red: var(--color-magenta);
 		--stamp-red-dim: #6a3d75;
 		--stamp-teal: #5b4a91;
-		--stamp-mustard: #6f5fa3;
+		--stamp-mustard: #5c4c85; /* oscurecido desde #6f5fa3: fallaba WCAG AA (4.05:1) sobre --ink-800 */
 		--ink-text: #2a2140;
 		--parchment: #2a2140;
 		--parchment-dim: #5c5270;

@@ -95,8 +95,14 @@ textarea.form-input {
 }
 
 .form-button:disabled {
+	/* Colores fijos en vez de opacity: al aplicarse a todo el botón, opacity
+	   difumina fondo y texto por igual hacia lo que haya detrás (que varía
+	   según dónde se use el botón), y el contraste entre ambos caía a
+	   2.09:1. paper-300/ink-text es el mismo par que ya se usa para texto
+	   sobre superficies "paper" en el resto de la app. */
 	cursor: not-allowed;
-	opacity: 0.8;
+	background: var(--paper-300);
+	color: var(--ink-text);
 }
 
 .form-button-secondary {
@@ -159,5 +165,9 @@ textarea.form-input {
 
 .form-tab.is-active {
 	background: var(--color-purple);
-	color: var(--parchment);
+	/* Blanco fijo, no --parchment: --color-purple no cambia con el tema, pero
+	   --parchment sí, y en modo claro (texto oscuro) el contraste caía a
+	   2.69:1. También fallaba en modo oscuro (3.94:1) — no era un problema
+	   exclusivo de modo claro. */
+	color: #ffffff;
 }

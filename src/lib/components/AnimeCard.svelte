@@ -145,7 +145,7 @@
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		color: var(--ink-text);
-		opacity: 0.6;
+		opacity: 0.7;
 		margin: 0;
 	}
 </style>

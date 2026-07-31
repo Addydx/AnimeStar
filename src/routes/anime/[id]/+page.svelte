@@ -311,7 +311,7 @@
 
 	.subtitle {
 		color: var(--ink-text);
-		opacity: 0.6;
+		opacity: 0.7;
 		margin: 0 0 16px;
 	}
 
@@ -440,7 +440,7 @@
 		text-transform: uppercase;
 		letter-spacing: 0.1em;
 		color: var(--ink-text);
-		opacity: 0.5;
+		opacity: 0.7;
 	}
 
 	.meta dd {
@@ -618,6 +618,6 @@
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
 		color: var(--ink-text);
-		opacity: 0.6;
+		opacity: 0.7;
 	}
 </style>
