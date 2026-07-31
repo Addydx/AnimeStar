@@ -2,11 +2,12 @@
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import favicon from '$lib/assets/favicon.svg';
+	import ProfileMenu from '$lib/components/ProfileMenu.svelte';
 	import '$lib/styles/forms.css';
 
 	/** @type {{ children: import('svelte').Snippet, data: import('./$types').LayoutData }} */
 	let { children, data } = $props();
-	let { supabase, session, user } = $derived(data);
+	let { supabase, session, user, profile } = $derived(data);
 
 	let theme = $state(data.theme);
 
@@ -72,11 +73,7 @@
 			</button>
 			{#if user}
 				<a href="/mis-animes">Mi Catálogo</a>
-				<a href="/perfil">Perfil</a>
-				<form method="POST" action="/signout" class="stub">
-					<span class="stub-name">{user.email}</span>
-					<button type="submit" class="stub-signout">Cerrar sesión</button>
-				</form>
+				<ProfileMenu {user} {profile} />
 			{:else}
 				<a href="/signin" class="stub stub-accent">Obtén tu Tarjeta</a>
 			{/if}
@@ -276,33 +273,6 @@
 		align-items: flex-end;
 		gap: 2px;
 		line-height: 1.1;
-	}
-
-	.stub-name {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		font-weight: 400;
-		color: var(--parchment-dim);
-	}
-
-	.stub-signout {
-		background: none;
-		border: none;
-		padding: 0;
-		font-family: inherit;
-		color: var(--parchment);
-		font-weight: 600;
-		font-size: 0.95rem;
-		cursor: pointer;
-		border-bottom: 2px solid transparent;
-		transition:
-			color 0.15s,
-			border-color 0.15s;
-	}
-
-	.stub-signout:hover {
-		color: var(--stamp-mustard);
-		border-bottom-color: var(--stamp-mustard);
 	}
 
 	.stub-accent {

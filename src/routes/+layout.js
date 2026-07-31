@@ -16,5 +16,11 @@ export async function load({ data, depends, fetch }) {
 				}
 			});
 
-	return { supabase, session: data.session, user: data.user, theme: data.theme };
+	return {
+		supabase,
+		session: data.session,
+		user: data.user,
+		profile: data.profile,
+		theme: data.theme
+	};
 }

@@ -1,5 +1,5 @@
 /** @type {import('./$types').LayoutServerLoad} */
-export async function load({ locals: { safeGetSession }, cookies, depends }) {
+export async function load({ locals: { safeGetSession, supabase }, cookies, depends }) {
 	// invalidate('supabase:auth') (disparado por el listener de
 	// onAuthStateChange en +layout.svelte) solo re-ejecuta loads que
 	// declaran esta dependencia explícitamente. Sin esto, tras iniciar
@@ -9,9 +9,21 @@ export async function load({ locals: { safeGetSession }, cookies, depends }) {
 	// protegidas siguen viendo al usuario como anónimo.
 	depends('supabase:auth');
 	const { session, user } = await safeGetSession();
+
+	let profile = null;
+	if (user) {
+		const { data } = await supabase
+			.from('profiles')
+			.select('username, avatar_url')
+			.eq('id', user.id)
+			.maybeSingle();
+		profile = data;
+	}
+
 	return {
 		session,
 		user,
+		profile,
 		cookies: cookies.getAll(),
 		theme: cookies.get('theme') === 'light' ? 'light' : 'dark'
 	};
