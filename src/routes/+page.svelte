@@ -1,6 +1,8 @@
 <script>
 	import AnimeShelf from '$lib/components/AnimeShelf.svelte';
 	import AnimeShelfSkeleton from '$lib/components/AnimeShelfSkeleton.svelte';
+	import NewsCard from '$lib/components/NewsCard.svelte';
+	import NewsCardSkeleton from '$lib/components/NewsCardSkeleton.svelte';
 	import Search from '$lib/components/Search.svelte';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
@@ -126,6 +128,36 @@
 	{:catch error}
 		<p class="notice notice-error">No se pudo cargar lo más reciente: {error.message}</p>
 	{/await}
+
+	{#await data.news}
+		<section class="news-section">
+			<div class="news-heading">
+				<h2>Noticias</h2>
+				<p>Lo último de MyAnimeList</p>
+			</div>
+			<div class="news-grid">
+				{#each { length: 6 } as _, i (i)}
+					<NewsCardSkeleton />
+				{/each}
+			</div>
+		</section>
+	{:then newsItems}
+		{#if newsItems.length}
+			<section class="news-section">
+				<div class="news-heading">
+					<h2>Noticias</h2>
+					<p>Lo último de MyAnimeList</p>
+				</div>
+				<div class="news-grid">
+					{#each newsItems as item (item.id)}
+						<NewsCard {item} />
+					{/each}
+				</div>
+			</section>
+		{/if}
+	{:catch error}
+		<p class="notice notice-error">No se pudieron cargar las noticias: {error.message}</p>
+	{/await}
 </div>
 
 <style>
@@ -231,6 +263,33 @@
 
 	.shelves {
 		margin-top: 48px;
+	}
+
+	.news-section {
+		margin-bottom: 52px;
+	}
+
+	.news-heading {
+		margin-bottom: 18px;
+	}
+
+	.news-heading h2 {
+		margin: 0;
+		font-size: clamp(1.55rem, 3vw, 2.15rem);
+		color: var(--parchment);
+	}
+
+	.news-heading p {
+		margin: 4px 0 0;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--parchment-dim);
+	}
+
+	.news-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+		gap: 18px;
 	}
 
 	.notice {

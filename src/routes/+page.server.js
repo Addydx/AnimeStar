@@ -7,8 +7,10 @@ import {
 	AniListError
 } from '$lib/services/anilist';
 import { computeAnimeStats } from '$lib/server/animeStats';
+import { getLatestNews } from '$lib/server/myAnimeListNews';
 
 const SECTION_SIZE = 14;
+const NEWS_PREVIEW_SIZE = 6;
 const TRACKER_COLUMNS =
 	'anime_id, anime_title, anime_image, status, episodes_watched, genres, updated_at';
 
@@ -83,6 +85,7 @@ export async function load({ parent, locals: { supabase } }) {
 	const recentlyAdded = searchAnime({ orderBy: 'start_date', limit: SECTION_SIZE }).then(
 		({ animes }) => animes
 	);
+	const news = getLatestNews().then((items) => items.slice(0, NEWS_PREVIEW_SIZE));
 	const surprise = randomAnime(
 		recommendations
 			? [recommendations, trending, bestRated, recentlyAdded]
@@ -99,6 +102,7 @@ export async function load({ parent, locals: { supabase } }) {
 		trending,
 		bestRated,
 		recentlyAdded,
+		news,
 		surprise
 	};
 }
