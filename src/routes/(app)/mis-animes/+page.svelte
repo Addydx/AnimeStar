@@ -531,11 +531,10 @@
 		gap: 16px;
 		align-items: start;
 		padding: 20px;
-		border: 1px solid var(--paper-300);
+		border: 1px solid var(--parchment-dim);
 		border-radius: 8px;
 		background: color-mix(in srgb, var(--ink-800) 75%, var(--ink-900));
 		filter: grayscale(1);
-		opacity: 0.52;
 	}
 
 	.achievement.unlocked {
@@ -555,11 +554,11 @@
 		height: 64px;
 		display: grid;
 		place-items: center;
-		border: 2px solid var(--paper-300);
+		border: 2px solid var(--parchment-dim);
 		border-radius: 50%;
 		background: var(--ink-900);
 		font-size: 1.75rem;
-		color: var(--paper-300);
+		color: var(--parchment-dim);
 	}
 
 	.unlocked .badge {
