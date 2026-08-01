@@ -8,10 +8,26 @@ const DAY_IN_MS = 86_400_000;
  *   anime_image: string | null,
  *   status: string,
  *   episodes_watched: number | null,
+ *   rating: number | null,
  *   genres: string[] | null,
  *   updated_at: string | null
  * }} AnimeStatusEntry
  */
+
+const MONTH_LABELS = [
+	'Ene',
+	'Feb',
+	'Mar',
+	'Abr',
+	'May',
+	'Jun',
+	'Jul',
+	'Ago',
+	'Sep',
+	'Oct',
+	'Nov',
+	'Dic'
+];
 
 /**
  * Convierte un timestamp en una clave UTC estable para que los cambios de
@@ -51,12 +67,19 @@ export function computeLongestStreak(entries) {
 export function computeAnimeStats(entries) {
 	const byStatus = { total: entries.length, viendo: 0, completado: 0, pausa: 0, abandonado: 0 };
 	let totalEpisodes = 0;
+	let ratingSum = 0;
+	let ratingCount = 0;
 	/** @type {Map<string, number>} */
 	const genreCounts = new Map();
 
 	for (const entry of entries) {
 		if (byStatus[entry.status] !== undefined) byStatus[entry.status]++;
 		totalEpisodes += Math.max(0, entry.episodes_watched ?? 0);
+
+		if (typeof entry.rating === 'number' && entry.rating > 0) {
+			ratingSum += entry.rating;
+			ratingCount++;
+		}
 
 		for (const genre of new Set(entry.genres ?? [])) {
 			if (genre) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1);
@@ -74,8 +97,43 @@ export function computeAnimeStats(entries) {
 		favoriteGenres,
 		favoriteGenre: favoriteGenres[0] ?? null,
 		distinctGenres: genreCounts.size,
-		longestStreak: computeLongestStreak(entries)
+		longestStreak: computeLongestStreak(entries),
+		averageRating: ratingCount ? Math.round((ratingSum / ratingCount) * 10) / 10 : null,
+		ratedCount: ratingCount
 	};
+}
+
+/**
+ * Actividad aproximada por mes: suma `episodes_watched` agrupado por el mes
+ * de la última actualización de cada entrada. `anime_status` no guarda un
+ * historial de cuándo se vio cada episodio — solo la última vez que el
+ * registro se tocó — así que esto responde "en qué mes se actualizó por
+ * última vez cada anime", no "cuántos episodios se vieron ese mes exacto".
+ * Es la misma aproximación que ya usa `computeLongestStreak` para las rachas.
+ * @param {AnimeStatusEntry[]} entries
+ * @param {number} months
+ */
+export function computeMonthlyActivity(entries, months = 6) {
+	const now = new Date();
+	const buckets = [];
+	for (let i = months - 1; i >= 0; i--) {
+		const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+		buckets.push({
+			key: `${date.getUTCFullYear()}-${date.getUTCMonth()}`,
+			label: MONTH_LABELS[date.getUTCMonth()],
+			episodes: 0
+		});
+	}
+	const byKey = new Map(buckets.map((bucket) => [bucket.key, bucket]));
+
+	for (const entry of entries) {
+		const date = entry.updated_at ? new Date(entry.updated_at) : null;
+		if (!date || Number.isNaN(date.getTime())) continue;
+		const bucket = byKey.get(`${date.getUTCFullYear()}-${date.getUTCMonth()}`);
+		if (bucket) bucket.episodes += Math.max(0, entry.episodes_watched ?? 0);
+	}
+
+	return buckets;
 }
 
 /** @param {AnimeStatusEntry[]} entries */

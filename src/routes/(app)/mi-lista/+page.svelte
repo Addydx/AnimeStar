@@ -26,6 +26,7 @@
 		return 'viendo';
 	}
 
+	let pageTab = $state('lista');
 	let activeStatus = $state(initialStatus());
 	let sortBy = $state('updated');
 
@@ -106,11 +107,19 @@
 		if (!total) return null;
 		return Math.min(100, Math.round(((watched ?? 0) / total) * 100));
 	}
+
+	const maxGenreCount = $derived(data.stats.favoriteGenres[0]?.count ?? 1);
+	const topGenres = $derived(data.stats.favoriteGenres.slice(0, 8));
+	const maxMonthlyEpisodes = $derived(
+		Math.max(...data.monthlyActivity.map((bucket) => bucket.episodes), 1)
+	);
+	const hasMonthlyActivity = $derived(data.monthlyActivity.some((bucket) => bucket.episodes > 0));
+	const daysWatched = $derived(Math.round((data.stats.hoursWatched / 24) * 10) / 10);
 </script>
 
 <svelte:head>
 	<title>Mi Lista — AnimeStar</title>
-	<meta name="description" content="Gestiona tu lista de anime." />
+	<meta name="description" content="Gestiona tu lista de anime y revisa tus estadísticas." />
 </svelte:head>
 
 <div class="my-list">
@@ -135,97 +144,200 @@
 			<a href="/" class="primary-action">Explorar anime</a>
 		</section>
 	{:else}
-		<div class="list-controls">
-			<div class="status-tabs" role="tablist" aria-label="Estado">
+		<div class="page-tabs" role="tablist" aria-label="Sección">
+			<button
+				type="button"
+				role="tab"
+				aria-selected={pageTab === 'lista'}
+				class="page-tab"
+				class:active={pageTab === 'lista'}
+				onclick={() => (pageTab = 'lista')}>Lista</button
+			>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={pageTab === 'estadisticas'}
+				class="page-tab"
+				class:active={pageTab === 'estadisticas'}
+				onclick={() => (pageTab = 'estadisticas')}>Estadísticas</button
+			>
+		</div>
+
+		{#if pageTab === 'lista'}
+			<div class="list-controls">
+				<div class="status-tabs" role="tablist" aria-label="Estado">
+					{#each ANIME_STATUSES as option (option.value)}
+						<button
+							type="button"
+							role="tab"
+							aria-selected={activeStatus === option.value}
+							class="status-tab"
+							class:active={activeStatus === option.value}
+							onclick={() => (activeStatus = option.value)}
+						>
+							{option.label} ({countsByStatus[option.value]})
+						</button>
+					{/each}
+				</div>
+
+				<label class="sort-control">
+					<span>Ordenar por</span>
+					<select bind:value={sortBy}>
+						<option value="updated">Actualizado recientemente</option>
+						<option value="rating">Calificación</option>
+						<option value="alpha">Alfabético</option>
+					</select>
+				</label>
+			</div>
+
+			{#if visibleEntries.length === 0}
+				<p class="empty-tab">
+					No tienes anime en "{STATUS_LABELS[activeStatus]}" todavía.
+				</p>
+			{:else}
+				<div class="table-card">
+					<table class="list-table">
+						<thead>
+							<tr>
+								<th scope="col" class="col-cover"><span class="sr-only">Portada</span></th>
+								<th scope="col">Título</th>
+								<th scope="col">Progreso</th>
+								<th scope="col">Calificación</th>
+								<th scope="col"><span class="sr-only">Acciones</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each visibleEntries as entry (entry.anime_id)}
+								{@const pct = progressPct(entry.episodes_watched, entry.total_episodes)}
+								<tr
+									id="entry-{entry.anime_id}"
+									class="list-row"
+									class:highlighted={entry.anime_id === highlightId}
+								>
+									<td class="col-cover">
+										<a href="/anime/{entry.anime_id}">
+											<img src={entry.anime_image} alt="" loading="lazy" />
+										</a>
+									</td>
+									<td class="col-title">
+										<a href="/anime/{entry.anime_id}">{entry.anime_title}</a>
+									</td>
+									<td class="col-progress">
+										<span class="progress-label">
+											{entry.episodes_watched ?? 0}{entry.total_episodes
+												? ` / ${entry.total_episodes}`
+												: ''}
+										</span>
+										{#if pct !== null}
+											<div class="mini-progress-track">
+												<div class="mini-progress-fill" style="width: {pct}%"></div>
+											</div>
+										{/if}
+									</td>
+									<td class="col-rating">
+										{#if entry.rating}
+											<span class="rating-badge">★ {entry.rating}</span>
+										{:else}
+											<span class="rating-empty">—</span>
+										{/if}
+									</td>
+									<td class="col-actions">
+										<button type="button" class="row-action" onclick={() => openEditModal(entry)}
+											>Editar</button
+										>
+										<button
+											type="button"
+											class="row-action row-action-danger"
+											onclick={() => openEditModal(entry, true)}>Quitar</button
+										>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		{:else}
+			<div class="stat-grid">
+				<div class="stat-tile">
+					<span class="stat-label">Días vistos</span>
+					<strong class="stat-value">{daysWatched}</strong>
+				</div>
+				<div class="stat-tile">
+					<span class="stat-label">Calificación promedio</span>
+					<strong class="stat-value">{data.stats.averageRating ?? '—'}</strong>
+					{#if data.stats.ratedCount}
+						<span class="stat-sub">de {data.stats.ratedCount} calificados</span>
+					{/if}
+				</div>
+				<div class="stat-tile">
+					<span class="stat-label">Total en tu lista</span>
+					<strong class="stat-value">{data.stats.total}</strong>
+				</div>
+				<div class="stat-tile">
+					<span class="stat-label">Racha más larga</span>
+					<strong class="stat-value">{data.stats.longestStreak}<small>d</small></strong>
+				</div>
+			</div>
+
+			<div class="status-stat-grid">
 				{#each ANIME_STATUSES as option (option.value)}
-					<button
-						type="button"
-						role="tab"
-						aria-selected={activeStatus === option.value}
-						class="status-tab"
-						class:active={activeStatus === option.value}
-						onclick={() => (activeStatus = option.value)}
-					>
-						{option.label} ({countsByStatus[option.value]})
-					</button>
+					<div class="status-stat">
+						<span class="status-stat-count">{data.stats[option.value]}</span>
+						<span class="status-stat-label">{option.label}</span>
+					</div>
 				{/each}
 			</div>
 
-			<label class="sort-control">
-				<span>Ordenar por</span>
-				<select bind:value={sortBy}>
-					<option value="updated">Actualizado recientemente</option>
-					<option value="rating">Calificación</option>
-					<option value="alpha">Alfabético</option>
-				</select>
-			</label>
-		</div>
+			<div class="chart-row">
+				<section class="chart-card">
+					<h3>Géneros más vistos</h3>
+					{#if topGenres.length === 0}
+						<p class="chart-empty">Registra géneros para ver esta gráfica.</p>
+					{:else}
+						<div class="bar-list">
+							{#each topGenres as genre (genre.name)}
+								<div class="bar-row">
+									<span class="bar-label">{genre.name}</span>
+									<div class="bar-track">
+										<div
+											class="bar-fill genre-fill"
+											style="width: {Math.round((genre.count / maxGenreCount) * 100)}%"
+										></div>
+									</div>
+									<span class="bar-value">{genre.count}</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</section>
 
-		{#if visibleEntries.length === 0}
-			<p class="empty-tab">
-				No tienes anime en "{STATUS_LABELS[activeStatus]}" todavía.
-			</p>
-		{:else}
-			<div class="table-card">
-				<table class="list-table">
-					<thead>
-						<tr>
-							<th scope="col" class="col-cover"><span class="sr-only">Portada</span></th>
-							<th scope="col">Título</th>
-							<th scope="col">Progreso</th>
-							<th scope="col">Calificación</th>
-							<th scope="col"><span class="sr-only">Acciones</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each visibleEntries as entry (entry.anime_id)}
-							{@const pct = progressPct(entry.episodes_watched, entry.total_episodes)}
-							<tr
-								id="entry-{entry.anime_id}"
-								class="list-row"
-								class:highlighted={entry.anime_id === highlightId}
-							>
-								<td class="col-cover">
-									<a href="/anime/{entry.anime_id}">
-										<img src={entry.anime_image} alt="" loading="lazy" />
-									</a>
-								</td>
-								<td class="col-title">
-									<a href="/anime/{entry.anime_id}">{entry.anime_title}</a>
-								</td>
-								<td class="col-progress">
-									<span class="progress-label">
-										{entry.episodes_watched ?? 0}{entry.total_episodes
-											? ` / ${entry.total_episodes}`
-											: ''}
-									</span>
-									{#if pct !== null}
-										<div class="mini-progress-track">
-											<div class="mini-progress-fill" style="width: {pct}%"></div>
-										</div>
-									{/if}
-								</td>
-								<td class="col-rating">
-									{#if entry.rating}
-										<span class="rating-badge">★ {entry.rating}</span>
-									{:else}
-										<span class="rating-empty">—</span>
-									{/if}
-								</td>
-								<td class="col-actions">
-									<button type="button" class="row-action" onclick={() => openEditModal(entry)}
-										>Editar</button
-									>
-									<button
-										type="button"
-										class="row-action row-action-danger"
-										onclick={() => openEditModal(entry, true)}>Quitar</button
-									>
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+				<section class="chart-card">
+					<h3>Actividad por mes</h3>
+					<p class="chart-caption">
+						Episodios vistos según la última actualización de cada anime — es una aproximación, no
+						un historial exacto.
+					</p>
+					{#if hasMonthlyActivity}
+						<div class="month-chart">
+							{#each data.monthlyActivity as bucket (bucket.key)}
+								<div class="month-col">
+									<span class="month-value">{bucket.episodes || ''}</span>
+									<div
+										class="month-bar"
+										style="height: {Math.max(
+											3,
+											Math.round((bucket.episodes / maxMonthlyEpisodes) * 120)
+										)}px"
+									></div>
+									<span class="month-label">{bucket.label}</span>
+								</div>
+							{/each}
+						</div>
+					{:else}
+						<p class="chart-empty">Todavía no hay suficiente actividad para graficar.</p>
+					{/if}
+				</section>
 			</div>
 		{/if}
 	{/if}
@@ -340,6 +452,30 @@
 	.primary-action:hover,
 	.primary-action:focus-visible {
 		filter: brightness(1.1);
+	}
+
+	.page-tabs {
+		display: flex;
+		gap: 8px;
+		margin-bottom: 24px;
+		border-bottom: 2px solid var(--ink-800);
+	}
+
+	.page-tab {
+		padding: 10px 4px;
+		margin-bottom: -2px;
+		border: 0;
+		border-bottom: 2px solid transparent;
+		background: transparent;
+		font-family: var(--font-display);
+		font-size: 1.3rem;
+		color: var(--parchment-dim);
+		cursor: pointer;
+	}
+
+	.page-tab.active {
+		color: var(--parchment);
+		border-bottom-color: var(--stamp-red);
 	}
 
 	.list-controls {
@@ -555,10 +691,206 @@
 		background: color-mix(in srgb, var(--stamp-red) 12%, transparent);
 	}
 
+	.stat-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+		gap: 14px;
+		margin-bottom: 20px;
+	}
+
+	.stat-tile {
+		display: flex;
+		flex-direction: column;
+		padding: 18px 20px;
+		border-radius: 8px;
+		border: 1px solid var(--parchment-dim);
+		background: color-mix(in srgb, var(--ink-800) 75%, var(--ink-900));
+	}
+
+	.stat-label {
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--parchment-dim);
+		margin-bottom: 6px;
+	}
+
+	.stat-value {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: 2.2rem;
+		color: var(--parchment);
+		line-height: 1;
+	}
+
+	.stat-value small {
+		font-size: 1.1rem;
+		margin-left: 2px;
+	}
+
+	.stat-sub {
+		margin-top: 4px;
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		color: var(--parchment-dim);
+	}
+
+	.status-stat-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+		gap: 12px;
+		margin-bottom: 32px;
+	}
+
+	.status-stat {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 14px;
+		border-radius: 8px;
+		background: color-mix(in srgb, var(--ink-800) 60%, var(--ink-900));
+	}
+
+	.status-stat-count {
+		font-family: var(--font-display);
+		font-size: 1.8rem;
+		color: var(--parchment);
+	}
+
+	.status-stat-label {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--parchment-dim);
+	}
+
+	.chart-row {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+		gap: 20px;
+	}
+
+	.chart-card {
+		padding: 22px;
+		border-radius: 8px;
+		border: 1px solid var(--parchment-dim);
+		background: color-mix(in srgb, var(--ink-800) 75%, var(--ink-900));
+	}
+
+	.chart-card h3 {
+		margin: 0 0 6px;
+		font-size: 1.2rem;
+		color: var(--parchment);
+	}
+
+	.chart-caption {
+		margin: 0 0 18px;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		color: var(--parchment-dim);
+		line-height: 1.5;
+	}
+
+	.chart-empty {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--parchment-dim);
+	}
+
+	.bar-list {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.bar-row {
+		display: grid;
+		grid-template-columns: 100px 1fr 28px;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.bar-label {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--parchment-dim);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.bar-track {
+		height: 14px;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--parchment) 12%, transparent);
+		overflow: hidden;
+	}
+
+	.bar-fill {
+		height: 100%;
+		border-radius: 4px 0 0 4px;
+	}
+
+	.genre-fill {
+		background: var(--stamp-red);
+	}
+
+	.bar-value {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--parchment);
+		text-align: right;
+	}
+
+	.month-chart {
+		display: flex;
+		align-items: flex-end;
+		gap: 10px;
+		height: 170px;
+		padding-top: 20px;
+	}
+
+	.month-col {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.month-value {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--parchment);
+		min-height: 1em;
+	}
+
+	.month-bar {
+		width: 100%;
+		max-width: 28px;
+		border-radius: 4px 4px 0 0;
+		background: var(--stamp-mustard);
+	}
+
+	.month-label {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		text-transform: uppercase;
+		color: var(--parchment-dim);
+	}
+
 	@media (max-width: 640px) {
 		.list-controls {
 			flex-direction: column;
 			align-items: stretch;
+		}
+
+		.bar-row {
+			grid-template-columns: 76px 1fr 24px;
 		}
 	}
 

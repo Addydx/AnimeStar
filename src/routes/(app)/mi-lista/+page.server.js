@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { computeAnimeStats, computeMonthlyActivity } from '$lib/server/animeStats';
 import { saveTrackerEntry, removeTrackerEntry } from '$lib/server/animeTracker';
 
 const LIST_COLUMNS =
@@ -14,9 +15,13 @@ export async function load({ parent, locals: { supabase } }) {
 		.eq('user_id', user.id)
 		.order('updated_at', { ascending: false });
 
+	const entries = data ?? [];
+
 	return {
-		entries: data ?? [],
-		error: dbError?.message ?? ''
+		entries,
+		error: dbError?.message ?? '',
+		stats: computeAnimeStats(entries),
+		monthlyActivity: computeMonthlyActivity(entries)
 	};
 }
 
