@@ -140,6 +140,18 @@ const GENRE_LABELS = {
 	Thriller: 'Suspenso'
 };
 
+const GENRE_NAMES_BY_LABEL = new Map(
+	Object.entries(GENRE_LABELS).flatMap(([name, label]) => [
+		[name.toLocaleLowerCase('es'), name],
+		[label.toLocaleLowerCase('es'), name]
+	])
+);
+
+/** @param {string} genre */
+function normalizeGenreForAniList(genre) {
+	return GENRE_NAMES_BY_LABEL.get(genre.trim().toLocaleLowerCase('es')) ?? genre;
+}
+
 const SOURCE_LABELS = {
 	MANGA: 'Manga',
 	ORIGINAL: 'Original',
@@ -246,7 +258,10 @@ function mapAniListMedia(media) {
 		synopsis: stripHtml(media.description) ?? null,
 		source: formatSource(media.source),
 		duration: typeof media.duration === 'number' ? `${media.duration} min/ep` : null,
-		genres: (media.genres ?? []).map((name) => ({ mal_id: name, name: GENRE_LABELS[name] ?? name })),
+		genres: (media.genres ?? []).map((name) => ({
+			mal_id: name,
+			name: GENRE_LABELS[name] ?? name
+		})),
 		themes: (media.tags ?? [])
 			.filter((tag) => !tag.isMediaSpoiler)
 			.slice(0, 5)
@@ -286,6 +301,7 @@ const MEDIA_CARD_FIELDS = `
 	seasonYear
 	startDate { year }
 	genres
+	description(asHtml: false)
 `;
 
 const MEDIA_FULL_FIELDS = `
@@ -401,11 +417,12 @@ export async function searchAnime(params = {}) {
 	const perPage = params.limit ?? 12;
 
 	const sortField = ORDER_TO_SORT_FIELD[orderBy] ?? (query ? 'SEARCH_MATCH' : 'POPULARITY');
-	const sortValue = sortField === 'SEARCH_MATCH' ? sortField : `${sortField}${sort === 'asc' ? '' : '_DESC'}`;
+	const sortValue =
+		sortField === 'SEARCH_MATCH' ? sortField : `${sortField}${sort === 'asc' ? '' : '_DESC'}`;
 
 	const variables = {
 		search: query || undefined,
-		genre_in: genres?.length ? genres : undefined,
+		genre_in: genres?.length ? genres.map(normalizeGenreForAniList) : undefined,
 		format: type ? TYPE_TO_FORMAT[type] : undefined,
 		status: status ? STATUS_TO_ANILIST[status] : undefined,
 		averageScore_greater: minScore ? Math.round(minScore * 10) - 1 : undefined,
@@ -477,6 +494,32 @@ export function getAnimeById(id) {
 		const data = await queryAniList(query, { id });
 		if (!data.Media) throw new AniListError(`No se encontró el anime con id ${id}`, 404);
 		return mapAniListMedia(data.Media);
+	});
+}
+
+/**
+ * Load several MAL IDs in one AniList request. The returned order matches the
+ * input order so tracker shelves remain stable.
+ * @param {number[]} ids
+ * @returns {Promise<any[]>}
+ */
+export function getAnimeByMalIds(ids) {
+	const uniqueIds = [...new Set(ids.filter((id) => Number.isInteger(id) && id > 0))];
+	if (!uniqueIds.length) return Promise.resolve([]);
+
+	return cached(`anime-batch:${uniqueIds.join(',')}`, DETAIL_CACHE_TTL_MS, async () => {
+		const query = `
+			query ($ids: [Int]) {
+				Page(perPage: 50) {
+					media(idMal_in: $ids, type: ANIME) {
+						${MEDIA_CARD_FIELDS}
+					}
+				}
+			}
+		`;
+		const data = await queryAniList(query, { ids: uniqueIds });
+		const byId = new Map(data.Page.media.map((media) => [media.idMal, mapAniListMedia(media)]));
+		return uniqueIds.map((id) => byId.get(id)).filter(Boolean);
 	});
 }
 
