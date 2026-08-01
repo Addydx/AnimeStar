@@ -1,8 +1,8 @@
 <script>
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
-	import AnimeTrackerModal from '$lib/components/AnimeTrackerModal.svelte';
 	import CommentThread from '$lib/components/CommentThread.svelte';
 	import { ANIME_STATUSES } from '$lib/anime-status';
 
@@ -21,22 +21,31 @@
 	let newComment = $state('');
 
 	let trackerEntry = $state(data.trackerEntry);
-	let trackerModalOpen = $state(false);
+	let addingToList = $state(false);
+	let ctaPulsing = $state(false);
 
 	// data.trackerEntry solo cambia cuando el load() vuelve a correr (p.ej. al
-	// navegar a otro anime); sincronizamos el estado local con eso sin pisar
-	// el valor que el modal acaba de guardar en la misma página.
+	// navegar a otro anime); sincronizamos el estado local con eso.
 	$effect(() => {
 		trackerEntry = data.trackerEntry;
 	});
 
-	const trackerAnime = $derived({
-		mal_id: anime.mal_id,
-		title: anime.title,
-		image: anime.images.jpg.image_url,
-		genres: (anime.genres ?? []).map((genre) => genre.name),
-		episodes: anime.episodes ?? null
-	});
+	function pulseCta() {
+		ctaPulsing = true;
+		setTimeout(() => {
+			ctaPulsing = false;
+		}, 500);
+	}
+
+	function goToMyList() {
+		goto(`/mi-lista?highlight=${anime.mal_id}`);
+	}
+
+	/** Ya está en la lista: el clic solo confirma visualmente y navega. */
+	function handleTrackedClick() {
+		pulseCta();
+		setTimeout(goToMyList, 260);
+	}
 
 	const CHARACTER_ROLE_LABELS = {
 		MAIN: 'Principal',
@@ -94,23 +103,76 @@
 				<p class="subtitle">{anime.title_japanese}</p>
 			{/if}
 
-			{#if user}
-				<button
-					type="button"
-					class="tracker-cta"
-					class:tracked={trackerEntry}
-					onclick={() => (trackerModalOpen = true)}
+			{#snippet bookmarkIcon(filled)}
+				<svg
+					class="bookmark-icon"
+					viewBox="0 0 24 24"
+					fill={filled ? 'currentColor' : 'none'}
+					aria-hidden="true"
 				>
-					<span class="cta-icon">{trackerEntry ? '✓' : '+'}</span>
-					<span
-						>{trackerEntry
-							? `En mi lista — ${STATUS_LABELS[trackerEntry.status] ?? trackerEntry.status}`
-							: 'Agregar a mi lista'}</span
+					<path
+						d="M6 3.5C6 2.67157 6.67157 2 7.5 2H16.5C17.3284 2 18 2.67157 18 3.5V21L12 17L6 21V3.5Z"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linejoin="round"
+						stroke-linecap="round"
+					/>
+				</svg>
+			{/snippet}
+
+			{#if user}
+				{#if trackerEntry}
+					<button
+						type="button"
+						class="tracker-cta tracked"
+						class:pulse={ctaPulsing}
+						onclick={handleTrackedClick}
 					>
-				</button>
+						{@render bookmarkIcon(true)}
+						<span>En mi lista — {STATUS_LABELS[trackerEntry.status] ?? trackerEntry.status}</span>
+					</button>
+				{:else}
+					<form
+						method="POST"
+						action="?/saveTracker"
+						use:enhance={() => {
+							addingToList = true;
+							return async ({ result }) => {
+								addingToList = false;
+								if (result.type === 'success' && result.data?.entry) {
+									trackerEntry = result.data.entry;
+									pulseCta();
+									setTimeout(goToMyList, 420);
+								}
+							};
+						}}
+					>
+						<input type="hidden" name="animeId" value={anime.mal_id} />
+						<input type="hidden" name="animeTitle" value={anime.title} />
+						<input type="hidden" name="animeImage" value={anime.images.jpg.image_url ?? ''} />
+						<input
+							type="hidden"
+							name="genres"
+							value={JSON.stringify((anime.genres ?? []).map((genre) => genre.name))}
+						/>
+						<input type="hidden" name="totalEpisodes" value={anime.episodes ?? ''} />
+						<input type="hidden" name="status" value="viendo" />
+						<input type="hidden" name="episodesWatched" value="0" />
+						<input type="hidden" name="rating" value="0" />
+						<button
+							type="submit"
+							class="tracker-cta"
+							class:pulse={ctaPulsing}
+							disabled={addingToList}
+						>
+							{@render bookmarkIcon(ctaPulsing)}
+							<span>{addingToList ? 'Agregando…' : 'Agregar a mi lista'}</span>
+						</button>
+					</form>
+				{/if}
 			{:else}
 				<a class="tracker-cta" href="/signin?callbackUrl=/anime/{anime.mal_id}">
-					<span class="cta-icon">+</span>
+					{@render bookmarkIcon(false)}
 					<span>Inicia sesión para agregar a tu lista</span>
 				</a>
 			{/if}
@@ -285,23 +347,6 @@
 	</section>
 </div>
 
-{#if user}
-	<AnimeTrackerModal
-		open={trackerModalOpen}
-		anime={trackerAnime}
-		entry={trackerEntry}
-		onclose={() => (trackerModalOpen = false)}
-		onsaved={(entry) => {
-			trackerEntry = entry;
-			trackerModalOpen = false;
-		}}
-		onremoved={() => {
-			trackerEntry = null;
-			trackerModalOpen = false;
-		}}
-	/>
-{/if}
-
 <style>
 	.detail {
 		width: 100%;
@@ -378,29 +423,41 @@
 	.tracker-cta {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
 		width: fit-content;
-		margin: 6px 0 4px;
-		padding: 14px 26px;
+		margin: 8px 0 4px;
+		padding: 17px 32px;
 		border-radius: 999px;
 		border: 2px solid var(--stamp-red);
 		background: var(--stamp-red-dim);
 		color: #f4f0fb;
 		font-family: var(--font-body);
 		font-weight: 700;
-		font-size: 1.05rem;
+		font-size: 1.15rem;
 		text-decoration: none;
 		cursor: pointer;
-		box-shadow: 0 5px 0 color-mix(in srgb, #0d0710 55%, transparent);
+		box-shadow: 0 6px 0 color-mix(in srgb, #0d0710 55%, transparent);
 		transition:
 			transform 0.15s ease,
-			filter 0.15s ease;
+			filter 0.15s ease,
+			box-shadow 0.15s ease;
 	}
 
 	.tracker-cta:hover,
 	.tracker-cta:focus-visible {
 		filter: brightness(1.1);
-		transform: translateY(-2px);
+		transform: translateY(-2px) scale(1.02);
+	}
+
+	.tracker-cta:active {
+		transform: translateY(1px) scale(0.98);
+		box-shadow: 0 3px 0 color-mix(in srgb, #0d0710 55%, transparent);
+	}
+
+	.tracker-cta:disabled {
+		cursor: default;
+		filter: none;
+		transform: none;
 	}
 
 	.tracker-cta.tracked {
@@ -410,9 +467,39 @@
 		box-shadow: none;
 	}
 
-	.cta-icon {
-		font-size: 1.2rem;
-		line-height: 1;
+	.tracker-cta.tracked:active {
+		box-shadow: none;
+	}
+
+	.bookmark-icon {
+		width: 26px;
+		height: 26px;
+		flex-shrink: 0;
+	}
+
+	.tracker-cta.pulse .bookmark-icon {
+		animation: bookmark-pulse 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	@keyframes bookmark-pulse {
+		0% {
+			transform: scale(1) rotate(0deg);
+		}
+		35% {
+			transform: scale(1.32) rotate(-6deg);
+		}
+		65% {
+			transform: scale(0.92) rotate(3deg);
+		}
+		100% {
+			transform: scale(1) rotate(0deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tracker-cta.pulse .bookmark-icon {
+			animation: none;
+		}
 	}
 
 	.counter-strip {
