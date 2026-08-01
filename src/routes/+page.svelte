@@ -53,12 +53,12 @@
 <div class="shelves">
 	{#if data.continueWatching}
 		{#await data.continueWatching}
-			<AnimeShelfSkeleton title="Continuar viendo" />
+			<AnimeShelfSkeleton title="Mi seguimiento" />
 		{:then animes}
 			{#if animes.length}
 				<AnimeShelf
-					title="Continuar viendo"
-					subtitle="Retoma las historias que tienes en marcha"
+					title="Mi seguimiento"
+					subtitle="Así avanza lo que marcaste como viendo"
 					{animes}
 					trackedIds={data.trackedIds}
 					user={data.user}
