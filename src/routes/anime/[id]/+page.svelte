@@ -2,7 +2,9 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import AnimeTrackerModal from '$lib/components/AnimeTrackerModal.svelte';
 	import CommentThread from '$lib/components/CommentThread.svelte';
+	import { ANIME_STATUSES } from '$lib/anime-status';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -14,7 +16,27 @@
 	const comments = $derived(data.comments ?? []);
 	const user = $derived(data.user);
 
+	const STATUS_LABELS = Object.fromEntries(ANIME_STATUSES.map((s) => [s.value, s.label]));
+
 	let newComment = $state('');
+
+	let trackerEntry = $state(data.trackerEntry);
+	let trackerModalOpen = $state(false);
+
+	// data.trackerEntry solo cambia cuando el load() vuelve a correr (p.ej. al
+	// navegar a otro anime); sincronizamos el estado local con eso sin pisar
+	// el valor que el modal acaba de guardar en la misma página.
+	$effect(() => {
+		trackerEntry = data.trackerEntry;
+	});
+
+	const trackerAnime = $derived({
+		mal_id: anime.mal_id,
+		title: anime.title,
+		image: anime.images.jpg.image_url,
+		genres: (anime.genres ?? []).map((genre) => genre.name),
+		episodes: anime.episodes ?? null
+	});
 
 	const CHARACTER_ROLE_LABELS = {
 		MAIN: 'Principal',
@@ -70,6 +92,27 @@
 			<h1>{anime.title}</h1>
 			{#if anime.title_japanese}
 				<p class="subtitle">{anime.title_japanese}</p>
+			{/if}
+
+			{#if user}
+				<button
+					type="button"
+					class="tracker-cta"
+					class:tracked={trackerEntry}
+					onclick={() => (trackerModalOpen = true)}
+				>
+					<span class="cta-icon">{trackerEntry ? '✓' : '+'}</span>
+					<span
+						>{trackerEntry
+							? `En mi lista — ${STATUS_LABELS[trackerEntry.status] ?? trackerEntry.status}`
+							: 'Agregar a mi lista'}</span
+					>
+				</button>
+			{:else}
+				<a class="tracker-cta" href="/signin?callbackUrl=/anime/{anime.mal_id}">
+					<span class="cta-icon">+</span>
+					<span>Inicia sesión para agregar a tu lista</span>
+				</a>
 			{/if}
 
 			<dl class="counter-strip">
@@ -152,7 +195,7 @@
 
 			<div class="actions">
 				{#if user}
-					<a class="add-link" href="/mis-animes">Ver Mi Año Otaku →</a>
+					<a class="secondary-link" href="/mis-animes">Ver Mi Año Otaku →</a>
 				{/if}
 				<a class="mal-link" href={anime.url} target="_blank" rel="noopener noreferrer"
 					>Ver en AniList</a
@@ -242,6 +285,23 @@
 	</section>
 </div>
 
+{#if user}
+	<AnimeTrackerModal
+		open={trackerModalOpen}
+		anime={trackerAnime}
+		entry={trackerEntry}
+		onclose={() => (trackerModalOpen = false)}
+		onsaved={(entry) => {
+			trackerEntry = entry;
+			trackerModalOpen = false;
+		}}
+		onremoved={() => {
+			trackerEntry = null;
+			trackerModalOpen = false;
+		}}
+	/>
+{/if}
+
 <style>
 	.detail {
 		width: 100%;
@@ -313,6 +373,46 @@
 		color: var(--ink-text);
 		opacity: 0.7;
 		margin: 0 0 16px;
+	}
+
+	.tracker-cta {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		width: fit-content;
+		margin: 6px 0 4px;
+		padding: 14px 26px;
+		border-radius: 999px;
+		border: 2px solid var(--stamp-red);
+		background: var(--stamp-red-dim);
+		color: #f4f0fb;
+		font-family: var(--font-body);
+		font-weight: 700;
+		font-size: 1.05rem;
+		text-decoration: none;
+		cursor: pointer;
+		box-shadow: 0 5px 0 color-mix(in srgb, #0d0710 55%, transparent);
+		transition:
+			transform 0.15s ease,
+			filter 0.15s ease;
+	}
+
+	.tracker-cta:hover,
+	.tracker-cta:focus-visible {
+		filter: brightness(1.1);
+		transform: translateY(-2px);
+	}
+
+	.tracker-cta.tracked {
+		border-color: var(--ink-700);
+		background: color-mix(in srgb, var(--ink-700) 10%, transparent);
+		color: var(--ink-text);
+		box-shadow: none;
+	}
+
+	.cta-icon {
+		font-size: 1.2rem;
+		line-height: 1;
 	}
 
 	.counter-strip {
@@ -455,7 +555,7 @@
 		flex-wrap: wrap;
 	}
 
-	.add-link,
+	.secondary-link,
 	.mal-link {
 		font-family: var(--font-body);
 		font-weight: 600;
@@ -465,7 +565,7 @@
 		border-radius: 4px;
 	}
 
-	.add-link {
+	.secondary-link {
 		background: var(--stamp-mustard);
 		color: var(--ink-900);
 	}
@@ -475,7 +575,7 @@
 		color: var(--ink-text);
 	}
 
-	.add-link:hover,
+	.secondary-link:hover,
 	.mal-link:hover {
 		filter: brightness(1.08);
 	}
