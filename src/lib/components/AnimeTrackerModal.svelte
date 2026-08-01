@@ -7,12 +7,21 @@
 	 *   open: boolean,
 	 *   anime: { mal_id: number, title: string, image: string, genres: string[], episodes: number | null },
 	 *   entry: { status: string, episodes_watched: number | null, rating: number | null, total_episodes: number | null } | null,
+	 *   startInConfirmRemove?: boolean,
 	 *   onclose?: () => void,
 	 *   onsaved?: (entry: any) => void,
 	 *   onremoved?: () => void
 	 * }}
 	 */
-	let { open, anime, entry = null, onclose, onsaved, onremoved } = $props();
+	let {
+		open,
+		anime,
+		entry = null,
+		startInConfirmRemove = false,
+		onclose,
+		onsaved,
+		onremoved
+	} = $props();
 
 	const RATING_LABELS = {
 		1: 'Apesta',
@@ -46,7 +55,7 @@
 			episodesWatched = entry?.episodes_watched ?? 0;
 			rating = entry?.rating ?? 0;
 			errorMessage = '';
-			confirmingRemove = false;
+			confirmingRemove = startInConfirmRemove;
 			closeButton?.focus();
 		}
 	});
@@ -421,8 +430,9 @@
 	}
 
 	.stepper:disabled {
-		opacity: 0.4;
 		cursor: not-allowed;
+		border-color: color-mix(in srgb, var(--panel-accent) 50%, transparent);
+		color: var(--panel-ink-dim);
 	}
 
 	.episode-input input[type='number'] {
@@ -574,7 +584,6 @@
 
 	.btn-danger:disabled,
 	.btn-primary:disabled {
-		opacity: 0.6;
 		cursor: not-allowed;
 	}
 

@@ -71,6 +71,7 @@
 				{/if}
 			</button>
 			{#if user}
+				<a href="/mi-lista">Mi Lista</a>
 				<a href="/mis-animes">Mi Año Otaku</a>
 				<ProfileMenu {user} {profile} />
 			{:else}
