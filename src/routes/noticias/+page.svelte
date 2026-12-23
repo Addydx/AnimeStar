@@ -6,12 +6,11 @@
 </script>
 
 <svelte:head>
-	<title>Noticias — AnimeStar</title>
+	<title>Noticias | AnimeStar</title>
 </svelte:head>
 
 <div class="container">
 	<header class="card-header">
-		<span class="hero-eyebrow">Boletín del catálogo</span>
 		<h1>Noticias</h1>
 		<p>Anuncios y novedades del mundo del anime.</p>
 	</header>
@@ -54,14 +53,6 @@
 		margin-bottom: 40px;
 	}
 
-	.hero-eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.2em;
-		color: var(--stamp-mustard);
-	}
-
 	.card-header h1 {
 		font-size: 3rem;
 		margin: 8px 0 6px;
@@ -83,10 +74,10 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--paper-100);
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
 		text-decoration: none;
-		box-shadow: 0 6px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 		transition:
 			transform 0.15s ease,
 			box-shadow 0.15s ease;
@@ -119,9 +110,7 @@
 
 	.news-date {
 		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: 0.82rem;
 		color: var(--stamp-teal);
 	}
 

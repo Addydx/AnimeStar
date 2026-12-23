@@ -3,14 +3,17 @@ import {
 	getAnimeById,
 	getAnimeByMalIds,
 	getSeasonNow,
-	searchAnime,
-	AniListError
-} from '$lib/services/anilist';
-import { computeAnimeStats } from '$lib/server/animeStats';
-import { getLatestNews } from '$lib/server/myAnimeListNews';
+	searchAnime
+} from '#lib/services/anilist.js';
+import { computeAnimeStats } from '#lib/server/animeStats.js';
+import { publicMessage } from '#lib/server/errors.js';
+import { pickStars } from '#lib/constellation.js';
+import { getLatestNews } from '#lib/server/myAnimeListNews.js';
 
 const SECTION_SIZE = 14;
 const NEWS_PREVIEW_SIZE = 6;
+const STAR_COUNT = 9;
+const SAVE_ERROR = 'No se pudo guardar. Inténtalo de nuevo.';
 const TRACKER_COLUMNS =
 	'anime_id, anime_title, anime_image, status, episodes_watched, genres, updated_at';
 
@@ -56,7 +59,7 @@ export async function load({ parent, locals: { supabase } }) {
 			.eq('user_id', user.id)
 			.order('updated_at', { ascending: false });
 		trackerEntries = data ?? [];
-		trackerError = error?.message ?? '';
+		trackerError = publicMessage(error, 'No se pudo cargar tu lista.');
 	}
 
 	const trackedIds = trackerEntries.map((entry) => entry.anime_id);
@@ -85,6 +88,17 @@ export async function load({ parent, locals: { supabase } }) {
 	const recentlyAdded = searchAnime({ orderBy: 'start_date', limit: SECTION_SIZE }).then(
 		({ animes }) => animes
 	);
+	// Primero lo que la persona está viendo; después, una mezcla de temporada y clásicos.
+	const stars = Promise.all(
+		[continueWatching ?? [], bestRated, trending].map((list) =>
+			Promise.resolve(list).catch(() => [])
+		)
+	).then(([watching, best, season]) =>
+		pickStars(
+			[watching.slice(0, 4), best.slice(0, 5), season.slice(0, 6), best, season],
+			STAR_COUNT
+		)
+	);
 	const news = getLatestNews().then((items) => items.slice(0, NEWS_PREVIEW_SIZE));
 	const surprise = randomAnime(
 		recommendations
@@ -103,6 +117,7 @@ export async function load({ parent, locals: { supabase } }) {
 		bestRated,
 		recentlyAdded,
 		news,
+		stars,
 		surprise
 	};
 }
@@ -126,16 +141,14 @@ export const actions = {
 			.eq('anime_id', animeId)
 			.maybeSingle();
 
-		if (lookupError) return fail(500, { message: lookupError.message });
+		if (lookupError) return fail(500, { message: publicMessage(lookupError, SAVE_ERROR) });
 		if (existing) return { success: true, animeId, alreadyTracked: true };
 
 		let anime;
 		try {
 			anime = await getAnimeById(animeId);
 		} catch (error) {
-			const message =
-				error instanceof AniListError ? error.message : 'No se pudo obtener el anime desde AniList';
-			return fail(502, { message });
+			return fail(502, { message: publicMessage(error, SAVE_ERROR) });
 		}
 
 		const { error: insertError } = await supabase.from('anime_status').insert({
@@ -147,7 +160,7 @@ export const actions = {
 			genres: anime.genres.map((genre) => genre.name)
 		});
 
-		if (insertError) return fail(500, { message: insertError.message });
+		if (insertError) return fail(500, { message: publicMessage(insertError, SAVE_ERROR) });
 		return { success: true, animeId };
 	}
 };

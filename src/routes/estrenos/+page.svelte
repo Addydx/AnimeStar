@@ -1,6 +1,17 @@
 <script>
+	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
+
+	// El servidor no conoce la zona horaria hasta que el navegador se la dice.
+	onMount(() => {
+		const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+		if (!timeZone || timeZone === data.timeZone) return;
+		document.cookie = `tz=${encodeURIComponent(timeZone)}; path=/; max-age=31536000; samesite=lax`;
+		invalidateAll();
+	});
 
 	function capitalize(text) {
 		return text.charAt(0).toUpperCase() + text.slice(1);
@@ -8,14 +19,13 @@
 </script>
 
 <svelte:head>
-	<title>Calendario de estrenos — AnimeStar</title>
+	<title>Calendario de estrenos | AnimeStar</title>
 </svelte:head>
 
 <div class="container">
 	<header class="card-header">
-		<span class="hero-eyebrow">Franqueo semanal</span>
 		<h1>Calendario de estrenos</h1>
-		<p>Próximos episodios, ordenados día por día (hora UTC).</p>
+		<p>Los episodios que vienen, en tu hora local.</p>
 	</header>
 
 	<nav class="week-nav">
@@ -28,7 +38,11 @@
 			← Semana anterior
 		</a>
 		<span class="week-indicator">
-			{data.weekOffset === 0 ? 'Esta semana' : data.weekOffset > 0 ? `+${data.weekOffset} semanas` : `${data.weekOffset} semanas`}
+			{data.weekOffset === 0
+				? 'Esta semana'
+				: data.weekOffset > 0
+					? `+${data.weekOffset} semanas`
+					: `${data.weekOffset} semanas`}
 		</span>
 		<a
 			class="week-link"
@@ -41,7 +55,7 @@
 	</nav>
 
 	{#if data.error}
-		<p class="notice notice-error">No se pudo cargar el calendario: {data.error}</p>
+		<p class="notice notice-error">{data.error}</p>
 	{/if}
 
 	<div class="days">
@@ -55,13 +69,13 @@
 						{#each day.entries as entry (entry.media.mal_id + ':' + entry.episode)}
 							<li class="entry">
 								<a class="entry-art" href="/anime/{entry.media.mal_id}">
-									<img src={entry.media.images.jpg.image_url} alt={entry.media.title} loading="lazy" />
+									<img src={entry.media.images.jpg.image_url} alt="" loading="lazy" />
 								</a>
 								<div class="entry-body">
 									<h3><a href="/anime/{entry.media.mal_id}">{entry.media.title}</a></h3>
 									<div class="entry-meta">
 										<span class="tag">Episodio {entry.episode}</span>
-										<span class="time-stamp">{entry.time} UTC</span>
+										<span class="time-stamp">{entry.time}</span>
 									</div>
 								</div>
 							</li>
@@ -79,16 +93,7 @@
 	}
 
 	.card-header {
-		text-align: center;
 		margin-bottom: 32px;
-	}
-
-	.hero-eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.2em;
-		color: var(--stamp-mustard);
 	}
 
 	.card-header h1 {
@@ -110,14 +115,12 @@
 		padding: 14px 20px;
 		margin-bottom: 32px;
 		background: var(--ink-800);
-		border-radius: 6px;
+		border-radius: 16px;
 	}
 
 	.week-link {
 		font-family: var(--font-mono);
 		font-size: 0.8rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
 		color: var(--stamp-mustard);
 		text-decoration: none;
 		font-weight: 600;
@@ -136,10 +139,8 @@
 
 	.week-indicator {
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
 	}
 
 	.days {
@@ -153,25 +154,24 @@
 		color: var(--parchment);
 		margin: 0 0 14px;
 		padding-bottom: 8px;
-		border-bottom: 2px dashed var(--parchment-dim);
 	}
 
 	.entries {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+		gap: 14px;
 	}
 
 	.entry {
 		display: flex;
 		gap: 14px;
 		background: var(--paper-100);
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
-		box-shadow: 0 4px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 	}
 
 	.entry-art {
@@ -224,9 +224,7 @@
 
 	.tag {
 		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		font-size: 0.82rem;
 		padding: 2px 8px;
 		border-radius: 10px;
 		border: 1px solid var(--stamp-teal);
@@ -235,7 +233,7 @@
 
 	.time-stamp {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
+		font-size: 0.82rem;
 		color: var(--ink-text);
 		opacity: 0.65;
 	}

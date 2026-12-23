@@ -11,7 +11,7 @@
 	.news-card-skeleton {
 		display: flex;
 		flex-direction: column;
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
 		background: var(--paper-100);
 	}

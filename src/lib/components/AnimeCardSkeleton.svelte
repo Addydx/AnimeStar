@@ -3,7 +3,7 @@
 <style>
 	.anime-card-skeleton {
 		aspect-ratio: 2 / 3.4;
-		border-radius: 4px;
+		border-radius: 16px;
 		background: linear-gradient(100deg, var(--ink-800) 30%, var(--ink-700) 50%, var(--ink-800) 70%);
 		background-size: 200% 100%;
 		animation: shimmer 1.4s ease-in-out infinite;

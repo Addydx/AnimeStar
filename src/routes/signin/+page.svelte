@@ -1,11 +1,12 @@
 <script>
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { safePath } from '#lib/safe-path.js';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
 
-	const callbackUrl = $derived($page.url.searchParams.get('callbackUrl') ?? '/');
+	const callbackUrl = $derived(safePath(page.url.searchParams.get('callbackUrl')));
 
 	/** @type {'login' | 'register'} */
 	let activeTab = $state('login');
@@ -76,11 +77,13 @@
 		const { error } = await data.supabase.auth.signUp({
 			email,
 			password,
-			options: { emailRedirectTo: `${location.origin}/auth/callback?next=${callbackUrl}` }
+			options: {
+				emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(callbackUrl)}`
+			}
 		});
 		submitting = false;
 		if (error) {
-			errors = { form: error.message };
+			errors = { form: 'No se pudo crear la cuenta. Revisa tus datos e inténtalo de nuevo.' };
 			return;
 		}
 		success = true;
@@ -88,21 +91,17 @@
 </script>
 
 <svelte:head>
-	<title>Obtén tu Tarjeta — AnimeStar</title>
+	<title>Entrar | AnimeStar</title>
 </svelte:head>
 
 <div class="signin-layout">
 	<aside class="branding">
-		<span class="hero-eyebrow">Solicitud de membresía</span>
-		<h1>Obtén tu tarjeta de catálogo</h1>
-		<p>
-			Inicia sesión para guardar títulos, llevar el registro de tu progreso y armar tu propia
-			estantería.
-		</p>
+		<h1>Arma tu constelación</h1>
+		<p>Guarda los anime que ves y lleva la cuenta de tus episodios.</p>
 		<ul class="perks">
-			<li>Guarda animes en tu catálogo personal</li>
-			<li>Marca qué estás viendo, pendiente o completado</li>
-			<li>Los títulos públicos siguen abiertos para todos, con o sin tarjeta</li>
+			<li>Tu lista, siempre contigo</li>
+			<li>Marca lo que ves, terminaste o dejaste en pausa</li>
+			<li>Tus horas, géneros y rachas en “Mi año otaku”</li>
 		</ul>
 	</aside>
 
@@ -188,7 +187,7 @@
 				<p class="form-error">{errors.form}</p>
 			{/if}
 
-			<button type="submit" class="form-button form-button-secondary" disabled={submitting}>
+			<button type="submit" class="form-button" disabled={submitting}>
 				{#if submitting}
 					<span class="form-spinner" aria-hidden="true"></span>
 					Procesando…
@@ -204,7 +203,7 @@
 			{/if}
 		</form>
 
-		<p class="fine-print">Los títulos públicos no requieren tarjeta de catálogo.</p>
+		<p class="fine-print">Para explorar no necesitas cuenta.</p>
 	</div>
 </div>
 
@@ -214,9 +213,9 @@
 		grid-template-columns: 1fr 1fr;
 		gap: 0;
 		min-height: 70vh;
-		border-radius: 6px;
+		border-radius: 16px;
 		overflow: hidden;
-		box-shadow: 0 8px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 	}
 
 	.branding {
@@ -247,19 +246,6 @@
 		aspect-ratio: 1;
 		background: radial-gradient(circle, var(--color-purple) 0%, transparent 70%);
 		opacity: 0.25;
-	}
-
-	.hero-eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.2em;
-		/* panel-accent/panel-ink, no stamp-mustard/parchment: este bloque va
-		   sobre .branding, un panel oscuro decorativo que no se invierte con
-		   el tema — esos tokens sí se invierten y en modo claro quedaban casi
-		   del mismo color que el fondo. */
-		color: var(--panel-accent);
-		position: relative;
 	}
 
 	.branding h1 {
@@ -321,7 +307,7 @@
 
 	.fine-print {
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		color: var(--ink-text);
 		opacity: 0.7;
 		margin: 24px 0 0;

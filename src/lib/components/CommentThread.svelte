@@ -57,7 +57,12 @@
 				}}
 			>
 				<input type="hidden" name="parentId" value={comment.id} />
-				<textarea name="content" bind:value={replyContent} maxlength="2000" required placeholder="Escribe tu respuesta…"
+				<textarea
+					name="content"
+					bind:value={replyContent}
+					maxlength="2000"
+					required
+					placeholder="Escribe tu respuesta…"
 				></textarea>
 				<button type="submit" class="form-button">Responder</button>
 			</form>
@@ -80,7 +85,7 @@
 
 	.comment-body {
 		background: var(--paper-100);
-		border-radius: 4px;
+		border-radius: 16px;
 		padding: 14px 16px;
 	}
 
@@ -100,7 +105,7 @@
 
 	.comment-date {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
+		font-size: 0.82rem;
 		color: var(--ink-text);
 		opacity: 0.7;
 	}
@@ -123,9 +128,7 @@
 		border: none;
 		padding: 0;
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		font-size: 0.82rem;
 		color: var(--stamp-teal);
 		cursor: pointer;
 	}
@@ -149,7 +152,7 @@
 		font-family: var(--font-body);
 		font-size: 0.9rem;
 		padding: 8px 10px;
-		border-radius: 4px;
+		border-radius: 16px;
 		border: 1px solid var(--ink-700);
 		background: var(--ink-900);
 		color: var(--parchment);

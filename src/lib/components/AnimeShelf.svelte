@@ -1,5 +1,5 @@
 <script>
-	import AnimeCard from '$lib/components/AnimeCard.svelte';
+	import AnimeCard from '#lib/components/AnimeCard.svelte';
 
 	/** @type {{ title: string, subtitle?: string, animes: any[], trackedIds?: number[], user?: boolean }} */
 	let { title, subtitle = '', animes, trackedIds = [], user = false } = $props();
@@ -68,7 +68,7 @@
 	.shelf-heading p {
 		margin: 4px 0 0;
 		font-family: var(--font-mono);
-		font-size: 0.72rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 	}
 

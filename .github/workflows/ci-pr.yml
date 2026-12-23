@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci/pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan repository for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build app
+        run: npm run build
+
+      - name: Scan source dependencies and configuration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          skip-dirs: node_modules,build,.svelte-kit
+          scanners: vuln,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Build hardened container image
+        run: docker build --pull -t animestar:ci .
+
+      - name: Smoke test container
+        run: |
+          docker run -d --name animestar --read-only --tmpfs /tmp --cap-drop ALL \
+            -e ORIGIN=http://localhost:3000 -p 3000:3000 animestar:ci
+          for _ in $(seq 1 20); do
+            curl -fsS -m 3 http://localhost:3000/healthz && break
+            sleep 1
+          done
+          curl -fsS -m 5 http://localhost:3000/healthz
+          curl -fsS -m 20 http://localhost:3000/ | grep -q "AnimeStar"
+          docker logs animestar
+
+      - name: Scan container image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: animestar:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: CI summary
+        if: always()
+        run: |
+          {
+            echo "## AnimeStar CI"
+            echo
+            echo "- Branch: \`${GITHUB_HEAD_REF}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Result: **${{ job.status }}**"
+            echo
+            echo "Checks:"
+            echo "- Gitleaks"
+            echo "- npm ci"
+            echo "- Prettier and tests"
+            echo "- SvelteKit build"
+            echo "- Trivy filesystem scan"
+            echo "- Hardened Docker build"
+            echo "- Container smoke test"
+            echo "- Trivy image scan"
+          } >> "$GITHUB_STEP_SUMMARY"

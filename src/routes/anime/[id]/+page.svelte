@@ -2,9 +2,9 @@
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import AnimeCard from '$lib/components/AnimeCard.svelte';
-	import CommentThread from '$lib/components/CommentThread.svelte';
-	import { ANIME_STATUSES } from '$lib/anime-status';
+	import AnimeCard from '#lib/components/AnimeCard.svelte';
+	import CommentThread from '#lib/components/CommentThread.svelte';
+	import { ANIME_STATUSES } from '#lib/anime-status.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -82,11 +82,11 @@
 </script>
 
 <svelte:head>
-	<title>{anime.title} — AnimeStar</title>
+	<title>{anime.title} | AnimeStar</title>
 </svelte:head>
 
-<div class="detail">
-	<a href="/" class="back">‹ Volver al catálogo</a>
+<div class="detail" style="--glow: {anime.color ?? '#8fa2ff'}">
+	<a href="/" class="back">‹ Explorar más anime</a>
 
 	<div class="record">
 		<div class="art">
@@ -97,7 +97,6 @@
 		</div>
 
 		<div class="body">
-			<span class="hero-eyebrow">Ficha del catálogo</span>
 			<h1>{anime.title}</h1>
 			{#if anime.title_japanese}
 				<p class="subtitle">{anime.title_japanese}</p>
@@ -129,7 +128,7 @@
 						onclick={handleTrackedClick}
 					>
 						{@render bookmarkIcon(true)}
-						<span>En mi lista — {STATUS_LABELS[trackerEntry.status] ?? trackerEntry.status}</span>
+						<span>En mi lista: {STATUS_LABELS[trackerEntry.status] ?? trackerEntry.status}</span>
 					</button>
 				{:else}
 					<form
@@ -170,7 +169,7 @@
 						</button>
 					</form>
 				{/if}
-			{:else}
+			{:else if data.accounts}
 				<a class="tracker-cta" href="/signin?callbackUrl=/anime/{anime.mal_id}">
 					{@render bookmarkIcon(false)}
 					<span>Inicia sesión para agregar a tu lista</span>
@@ -207,7 +206,12 @@
 				</div>
 			{/if}
 
-			<p class="synopsis">{anime.synopsis ?? 'No hay sinopsis disponible.'}</p>
+			{#if anime.synopsis}
+				<p class="synopsis-note">AniList solo ofrece la sinopsis en inglés.</p>
+				<p class="synopsis" lang="en">{anime.synopsis}</p>
+			{:else}
+				<p class="synopsis">Todavía no hay sinopsis.</p>
+			{/if}
 
 			{#if anime.trailer?.embed_url}
 				<div class="trailer">
@@ -257,7 +261,7 @@
 
 			<div class="actions">
 				{#if user}
-					<a class="secondary-link" href="/mis-animes">Ver Mi Año Otaku →</a>
+					<a class="secondary-link" href="/mis-animes">Ver mi año otaku</a>
 				{/if}
 				<a class="mal-link" href={anime.url} target="_blank" rel="noopener noreferrer"
 					>Ver en AniList</a
@@ -288,7 +292,7 @@
 	{#if recommendations.length}
 		<section class="recommendations">
 			<h2 class="section-title">También te podría interesar</h2>
-			<p class="section-subtitle">Por género y tags en común con {anime.title}.</p>
+			<p class="section-subtitle">Comparten género con {anime.title}.</p>
 			<div class="recommendation-grid">
 				{#each recommendations as candidate (candidate.mal_id)}
 					<AnimeCard anime={candidate} />
@@ -297,54 +301,56 @@
 		</section>
 	{/if}
 
-	<section class="comments-section">
-		<h2 class="section-title">Comentarios</h2>
+	{#if data.accounts}
+		<section class="comments-section">
+			<h2 class="section-title">Comentarios</h2>
 
-		{#if data.commentsError}
-			<p class="notice notice-error">No se pudieron cargar los comentarios: {data.commentsError}</p>
-		{/if}
+			{#if data.commentsError}
+				<p class="notice notice-error">{data.commentsError}</p>
+			{/if}
 
-		{#if user}
-			<form
-				method="POST"
-				action="?/addComment"
-				class="new-comment-form"
-				use:enhance={() => {
-					return async ({ update }) => {
-						await update();
-						newComment = '';
-					};
-				}}
-			>
-				<textarea
-					name="content"
-					bind:value={newComment}
-					maxlength="2000"
-					required
-					placeholder="Comparte tu opinión sobre {anime.title}…"
-				></textarea>
-				<button type="submit" class="form-button">Comentar</button>
-			</form>
-		{:else}
-			<p class="notice">
-				<a href="/signin?callbackUrl=/anime/{anime.mal_id}">Inicia sesión</a> para dejar un comentario.
-			</p>
-		{/if}
+			{#if user}
+				<form
+					method="POST"
+					action="?/addComment"
+					class="new-comment-form"
+					use:enhance={() => {
+						return async ({ update }) => {
+							await update();
+							newComment = '';
+						};
+					}}
+				>
+					<textarea
+						name="content"
+						bind:value={newComment}
+						maxlength="2000"
+						required
+						placeholder="Comparte tu opinión sobre {anime.title}…"
+					></textarea>
+					<button type="submit" class="form-button">Comentar</button>
+				</form>
+			{:else}
+				<p class="notice">
+					<a href="/signin?callbackUrl=/anime/{anime.mal_id}">Inicia sesión</a> para dejar un comentario.
+				</p>
+			{/if}
 
-		{#if form?.message}
-			<p class="notice notice-error">{form.message}</p>
-		{/if}
+			{#if form?.message}
+				<p class="notice notice-error">{form.message}</p>
+			{/if}
 
-		{#if comments.length === 0}
-			<p class="notice">Todavía no hay comentarios — sé el primero.</p>
-		{:else}
-			<ul class="comment-list">
-				{#each comments as comment (comment.id)}
-					<CommentThread {comment} currentUserId={user?.id ?? null} canReply={Boolean(user)} />
-				{/each}
-			</ul>
-		{/if}
-	</section>
+			{#if comments.length === 0}
+				<p class="notice">Todavía no hay comentarios. Empieza la conversación.</p>
+			{:else}
+				<ul class="comment-list">
+					{#each comments as comment (comment.id)}
+						<CommentThread {comment} currentUserId={user?.id ?? null} canReply={Boolean(user)} />
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
 </div>
 
 <style>
@@ -370,9 +376,9 @@
 		grid-template-columns: minmax(220px, 280px) 1fr;
 		gap: 32px;
 		background: var(--paper-100);
-		border-radius: 6px;
+		border-radius: 16px;
 		padding: 28px;
-		box-shadow: 0 8px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 	}
 
 	.art {
@@ -381,8 +387,9 @@
 
 	.art img {
 		width: 100%;
-		border-radius: 4px;
+		border-radius: 18px;
 		display: block;
+		box-shadow: 0 18px 60px color-mix(in srgb, var(--glow) 45%, transparent);
 	}
 
 	.type-tag {
@@ -391,20 +398,10 @@
 		right: 10px;
 		font-family: var(--font-display);
 		font-size: 0.8rem;
-		letter-spacing: 0.05em;
-		background: var(--stamp-red);
-		color: var(--parchment);
+		background: var(--color-magenta);
+		color: #fff;
 		padding: 3px 10px;
 		border-radius: 2px;
-		transform: rotate(3deg);
-	}
-
-	.hero-eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.2em;
-		color: var(--stamp-mustard);
 	}
 
 	.body h1 {
@@ -436,7 +433,7 @@
 		font-size: 1.15rem;
 		text-decoration: none;
 		cursor: pointer;
-		box-shadow: 0 6px 0 color-mix(in srgb, #0d0710 55%, transparent);
+		box-shadow: var(--shadow);
 		transition:
 			transform 0.15s ease,
 			filter 0.15s ease,
@@ -451,7 +448,7 @@
 
 	.tracker-cta:active {
 		transform: translateY(1px) scale(0.98);
-		box-shadow: 0 3px 0 color-mix(in srgb, #0d0710 55%, transparent);
+		box-shadow: var(--shadow);
 	}
 
 	.tracker-cta:disabled {
@@ -511,7 +508,7 @@
 
 	.counter-strip > div {
 		background: var(--ink-900);
-		border-radius: 3px;
+		border-radius: 16px;
 		padding: 6px 12px;
 		text-align: center;
 		min-width: 64px;
@@ -519,9 +516,7 @@
 
 	.counter-strip dt {
 		font-family: var(--font-mono);
-		font-size: 0.6rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+		font-size: 0.82rem;
 		color: var(--stamp-mustard);
 	}
 
@@ -535,7 +530,7 @@
 	}
 
 	.status-text {
-		font-size: 0.75rem !important;
+		font-size: 0.82rem !important;
 	}
 
 	.tags {
@@ -547,9 +542,7 @@
 
 	.tag {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+		font-size: 0.82rem;
 		padding: 3px 10px;
 		border-radius: 12px;
 		border: 1px solid var(--stamp-teal);
@@ -562,7 +555,14 @@
 		opacity: 0.7;
 	}
 
+	.synopsis-note {
+		margin: 0 0 6px;
+		font-size: 0.88rem;
+		color: var(--parchment-dim);
+	}
+
 	.synopsis {
+		white-space: pre-line;
 		max-width: 75ch;
 		color: var(--ink-text);
 		line-height: 1.6;
@@ -574,7 +574,7 @@
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		margin-bottom: 20px;
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
 		box-shadow: 0 0 0 2px var(--color-purple);
 	}
@@ -592,7 +592,7 @@
 		align-items: center;
 		gap: 12px;
 		background: var(--ink-900);
-		border-radius: 4px;
+		border-radius: 16px;
 		padding: 10px 14px;
 		margin-bottom: 20px;
 		width: fit-content;
@@ -600,9 +600,7 @@
 
 	.countdown-label {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: 0.82rem;
 		color: var(--stamp-mustard);
 	}
 
@@ -623,9 +621,7 @@
 
 	.meta dt {
 		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+		font-size: 0.82rem;
 		color: var(--ink-text);
 		opacity: 0.7;
 	}
@@ -649,7 +645,7 @@
 		font-size: 0.9rem;
 		text-decoration: none;
 		padding: 10px 16px;
-		border-radius: 4px;
+		border-radius: 16px;
 	}
 
 	.secondary-link {
@@ -690,7 +686,7 @@
 		font-family: var(--font-body);
 		font-size: 0.95rem;
 		padding: 10px 12px;
-		border-radius: 4px;
+		border-radius: 16px;
 		border: 1px solid var(--ink-700);
 		background: var(--ink-900);
 		color: var(--parchment);
@@ -731,7 +727,6 @@
 		color: var(--parchment);
 		margin: 0 0 20px;
 		padding-bottom: 8px;
-		border-bottom: 2px solid var(--color-purple);
 	}
 
 	.recommendations .section-title {
@@ -740,7 +735,7 @@
 
 	.section-subtitle {
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 		margin: 0 0 20px;
 	}
@@ -759,11 +754,11 @@
 
 	.character-card {
 		background: var(--paper-100);
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-		box-shadow: 0 4px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 		transition:
 			transform 0.15s ease,
 			box-shadow 0.15s ease;
@@ -772,7 +767,7 @@
 	.character-card:hover {
 		transform: translateY(-3px);
 		box-shadow:
-			0 4px 0 var(--ink-800),
+			var(--shadow),
 			0 0 0 2px var(--color-magenta);
 	}
 
@@ -801,9 +796,7 @@
 
 	.character-role {
 		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		font-size: 0.82rem;
 		color: var(--ink-text);
 		opacity: 0.7;
 	}

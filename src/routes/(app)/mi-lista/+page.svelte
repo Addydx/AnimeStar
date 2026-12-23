@@ -1,8 +1,9 @@
 <script>
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import AnimeTrackerModal from '$lib/components/AnimeTrackerModal.svelte';
-	import { ANIME_STATUSES } from '$lib/anime-status';
+	import { page } from '$app/state';
+	import AnimeTrackerModal from '#lib/components/AnimeTrackerModal.svelte';
+	import Constellation from '#lib/components/Constellation.svelte';
+	import { ANIME_STATUSES } from '#lib/anime-status.js';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -14,11 +15,11 @@
 		entries = data.entries;
 	});
 
-	const highlightId = $derived(Number($page.url.searchParams.get('highlight')) || null);
+	const highlightId = $derived(Number(page.url.searchParams.get('highlight')) || null);
 
 	/** El tab de estado por defecto es el del anime resaltado, si viene uno. */
 	function initialStatus() {
-		const id = Number($page.url.searchParams.get('highlight'));
+		const id = Number(page.url.searchParams.get('highlight'));
 		if (id) {
 			const match = data.entries.find((entry) => entry.anime_id === id);
 			if (match) return match.status;
@@ -57,6 +58,17 @@
 
 	const visibleEntries = $derived(
 		entries.filter((entry) => entry.status === activeStatus).sort(SORTERS[sortBy])
+	);
+
+	const stars = $derived(
+		entries
+			.filter((entry) => entry.anime_image)
+			.map((entry) => ({
+				mal_id: entry.anime_id,
+				title: entry.anime_title,
+				image: entry.anime_image,
+				genres: entry.genres ?? []
+			}))
 	);
 
 	let modalOpen = $state(false);
@@ -118,32 +130,31 @@
 </script>
 
 <svelte:head>
-	<title>Mi Lista — AnimeStar</title>
+	<title>Mi lista | AnimeStar</title>
 	<meta name="description" content="Gestiona tu lista de anime y revisa tus estadísticas." />
 </svelte:head>
 
 <div class="my-list">
 	<header class="page-heading">
-		<span class="eyebrow">Tu catálogo personal</span>
-		<h1>Mi Lista</h1>
+		<h1>Mi lista</h1>
 	</header>
 
 	{#if data.error}
-		<p class="notice notice-error">No pudimos cargar tu lista: {data.error}</p>
+		<p class="notice notice-error">{data.error}</p>
 	{/if}
 
 	{#if data.entries.length === 0}
 		<section class="empty-state">
 			<div class="empty-orbit" aria-hidden="true">✦</div>
-			<span class="eyebrow">Tu lista está vacía</span>
-			<h2>Todavía no agregaste ningún anime</h2>
-			<p>
-				Explora el catálogo y usa el botón "Agregar a mi lista" en la ficha de cualquier anime para
-				empezar a hacer seguimiento.
-			</p>
+			<h2>Tu cielo está vacío</h2>
+			<p>Agrega un anime y será tu primera estrella.</p>
 			<a href="/" class="primary-action">Explorar anime</a>
 		</section>
 	{:else}
+		{#if stars.length > 1}
+			<Constellation {stars} ownIds={stars.map((star) => star.mal_id)} label="Tu constelación" />
+		{/if}
+
 		<div class="page-tabs" role="tablist" aria-label="Sección">
 			<button
 				type="button"
@@ -369,18 +380,9 @@
 		color: var(--parchment);
 	}
 
-	.eyebrow {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.15em;
-		color: var(--stamp-mustard);
-	}
-
 	.notice {
 		padding: 14px 16px;
-		border-radius: 5px;
+		border-radius: 16px;
 		background: var(--ink-800);
 		font-family: var(--font-mono);
 		color: var(--parchment-dim);
@@ -524,13 +526,13 @@
 		align-items: center;
 		gap: 8px;
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 	}
 
 	.sort-control select {
 		padding: 7px 10px;
-		border-radius: 4px;
+		border-radius: 16px;
 		border: 1px solid var(--ink-700);
 		background: var(--ink-900);
 		color: var(--parchment);
@@ -562,9 +564,7 @@
 		text-align: left;
 		padding: 14px 16px;
 		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 		border-bottom: 1px solid color-mix(in srgb, var(--parchment) 18%, transparent);
 	}
@@ -612,7 +612,7 @@
 		width: 42px;
 		height: 58px;
 		object-fit: cover;
-		border-radius: 4px;
+		border-radius: 16px;
 		display: block;
 	}
 
@@ -671,7 +671,7 @@
 
 	.row-action {
 		padding: 7px 12px;
-		border-radius: 4px;
+		border-radius: 16px;
 		border: 1px solid var(--ink-700);
 		background: transparent;
 		color: var(--parchment);
@@ -709,9 +709,7 @@
 
 	.stat-label {
 		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 		margin-bottom: 6px;
 	}
@@ -732,7 +730,7 @@
 	.stat-sub {
 		margin-top: 4px;
 		font-family: var(--font-mono);
-		font-size: 0.68rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 	}
 
@@ -760,9 +758,7 @@
 
 	.status-stat-label {
 		font-family: var(--font-mono);
-		font-size: 0.68rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 	}
 
@@ -788,7 +784,7 @@
 	.chart-caption {
 		margin: 0 0 18px;
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 		line-height: 1.5;
 	}
@@ -814,7 +810,7 @@
 
 	.bar-label {
 		font-family: var(--font-mono);
-		font-size: 0.72rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -823,14 +819,14 @@
 
 	.bar-track {
 		height: 14px;
-		border-radius: 4px;
+		border-radius: 16px;
 		background: color-mix(in srgb, var(--parchment) 12%, transparent);
 		overflow: hidden;
 	}
 
 	.bar-fill {
 		height: 100%;
-		border-radius: 4px 0 0 4px;
+		border-radius: 16px 0 0 4px;
 	}
 
 	.genre-fill {
@@ -839,7 +835,7 @@
 
 	.bar-value {
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		font-variant-numeric: tabular-nums;
 		color: var(--parchment);
 		text-align: right;
@@ -863,7 +859,7 @@
 
 	.month-value {
 		font-family: var(--font-mono);
-		font-size: 0.68rem;
+		font-size: 0.82rem;
 		font-variant-numeric: tabular-nums;
 		color: var(--parchment);
 		min-height: 1em;
@@ -872,14 +868,13 @@
 	.month-bar {
 		width: 100%;
 		max-width: 28px;
-		border-radius: 4px 4px 0 0;
+		border-radius: 16px 4px 0 0;
 		background: var(--stamp-mustard);
 	}
 
 	.month-label {
 		font-family: var(--font-mono);
-		font-size: 0.68rem;
-		text-transform: uppercase;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 	}
 

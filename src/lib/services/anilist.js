@@ -213,6 +213,7 @@ function stripHtml(html) {
 	return html
 		.replace(/<br\s*\/?>/gi, '\n')
 		.replace(/<[^>]+>/g, '')
+		.replace(/\s*\n\s*\n\s*/g, '\n\n')
 		.trim();
 }
 
@@ -250,6 +251,7 @@ function mapAniListMedia(media) {
 				large_image_url: image.extraLarge ?? image.large ?? image.medium ?? ''
 			}
 		},
+		color: image.color ?? null,
 		type: FORMAT_LABELS[media.format] ?? media.format ?? null,
 		episodes: media.episodes ?? null,
 		score: typeof media.averageScore === 'number' ? Math.round(media.averageScore) / 10 : null,
@@ -292,7 +294,7 @@ const MEDIA_CARD_FIELDS = `
 	idMal
 	siteUrl
 	title { romaji english native }
-	coverImage { large extraLarge medium }
+	coverImage { large extraLarge medium color }
 	format
 	episodes
 	averageScore

@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
-import { computeAnimeStats } from '$lib/server/animeStats';
+import { publicMessage } from '#lib/server/errors.js';
+import { computeAnimeStats } from '#lib/server/animeStats.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ parent, locals: { supabase } }) {
@@ -28,8 +29,8 @@ export async function load({ parent, locals: { supabase } }) {
 
 	return {
 		profile: profile ?? { id: user.id, username: null, avatar_url: null, created_at: null },
-		profileError: profileError?.message ?? '',
-		trackerError: trackerError?.message ?? '',
+		profileError: publicMessage(profileError, 'No se pudo cargar tu perfil.'),
+		trackerError: publicMessage(trackerError, 'No se pudo cargar tu lista.'),
 		savedAnimes,
 		stats: { ...stats, favoriteGenres: stats.favoriteGenres.slice(0, 5) }
 	};
@@ -53,7 +54,8 @@ export const actions = {
 			.update({ username: username || null })
 			.eq('id', user.id);
 
-		if (dbError) return fail(500, { message: dbError.message });
+		if (dbError)
+			return fail(500, { message: publicMessage(dbError, 'No se pudo guardar el nombre.') });
 		return { success: true };
 	}
 };

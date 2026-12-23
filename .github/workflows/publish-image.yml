@@ -1,0 +1,133 @@
+name: Publish image
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+concurrency:
+  group: publish-main
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: ghcr.io/addydx/animestar
+
+jobs:
+  publish:
+    name: publish/image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7 # v4.5.1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Build and push image
+        id: build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=animestar
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Sign image with GitHub OIDC
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          cosign sign --yes "${IMAGE_NAME}@${DIGEST}"
+
+      - name: Verify signature
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify "${IMAGE_NAME}@${DIGEST}" \
+            --certificate-identity="https://github.com/Addydx/AnimeStar/.github/workflows/publish-image.yml@refs/heads/main" \
+            --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+
+      - name: Update production image for Fleet
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          python <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("k3s/production/deployment.yaml")
+          current = path.read_text(encoding="utf-8")
+          image = f"ghcr.io/addydx/animestar@{os.environ['DIGEST']}"
+          pattern = re.compile(
+              r"(?m)^(\s*image:\s*)ghcr\.io/addydx/animestar(?:[:@][^\s]+)\s*$"
+          )
+          updated, count = pattern.subn(
+              lambda match: f"{match.group(1)}{image}", current, count=1
+          )
+
+          if count != 1:
+              raise SystemExit("No se encontró exactamente una imagen de animestar")
+
+          path.write_text(updated, encoding="utf-8")
+          PY
+
+          if git diff --quiet -- k3s/production/deployment.yaml; then
+            echo "El manifiesto ya usa este digest."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add k3s/production/deployment.yaml
+          git commit -m "chore(deploy): update production image [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Publish summary
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          {
+            echo "## Published image"
+            echo
+            echo "- Image: \`${IMAGE_NAME}\`"
+            echo "- Tag: \`latest\`"
+            echo "- Commit tag: \`sha-${GITHUB_SHA}\`"
+            echo "- Digest: \`${DIGEST}\`"
+            echo "- SBOM: enabled"
+            echo "- Provenance: mode=max"
+            echo "- Cosign signature: verified"
+            echo "- Fleet manifest: updated"
+          } >> "$GITHUB_STEP_SUMMARY"

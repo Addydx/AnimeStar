@@ -45,7 +45,7 @@
 
 	.avatar-initials {
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		font-weight: 600;
 		color: var(--stamp-mustard);
 	}

@@ -52,12 +52,12 @@
 <style>
 	.news-card {
 		background: var(--paper-100);
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
 		display: flex;
 		flex-direction: column;
 		text-decoration: none;
-		box-shadow: 0 6px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 		transition:
 			transform 0.15s ease,
 			box-shadow 0.15s ease;
@@ -110,9 +110,7 @@
 		top: 8px;
 		left: 8px;
 		font-family: var(--font-mono);
-		font-size: 0.62rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: 0.82rem;
 		padding: 2px 8px;
 		border-radius: 10px;
 		background: var(--ink-900);
@@ -144,9 +142,7 @@
 
 	.meta {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		font-size: 0.82rem;
 		color: var(--ink-text);
 		opacity: 0.7;
 		margin: 0;

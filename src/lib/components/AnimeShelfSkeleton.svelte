@@ -1,5 +1,5 @@
 <script>
-	import AnimeCardSkeleton from '$lib/components/AnimeCardSkeleton.svelte';
+	import AnimeCardSkeleton from '#lib/components/AnimeCardSkeleton.svelte';
 
 	/** @type {{ title: string }} */
 	let { title } = $props();

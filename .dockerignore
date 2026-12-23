@@ -1,0 +1,14 @@
+node_modules
+build
+.svelte-kit
+.git
+.github
+docs
+k3s
+tests
+README.md
+Dockerfile
+.DS_Store
+.env
+.env.*
+npm-debug.log*
