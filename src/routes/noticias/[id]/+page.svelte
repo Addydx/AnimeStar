@@ -3,11 +3,13 @@
 	let { data } = $props();
 
 	const item = $derived(data.item);
-	const dateLabel = $derived(new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' }).format(new Date(item.published_at)));
+	const dateLabel = $derived(
+		new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' }).format(new Date(item.published_at))
+	);
 </script>
 
 <svelte:head>
-	<title>{item.title} — Noticias — AnimeStar</title>
+	<title>{item.title} — Noticias | AnimeStar</title>
 </svelte:head>
 
 <div class="article">
@@ -58,9 +60,7 @@
 
 	.article-date {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: 0.82rem;
 		color: var(--stamp-mustard);
 	}
 
@@ -79,10 +79,10 @@
 	}
 
 	.article-art {
-		border-radius: 6px;
+		border-radius: 16px;
 		overflow: hidden;
 		margin-bottom: 24px;
-		box-shadow: 0 8px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 	}
 
 	.article-art img {

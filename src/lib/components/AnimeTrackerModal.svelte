@@ -1,6 +1,6 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { ANIME_STATUSES } from '$lib/anime-status';
+	import { ANIME_STATUSES } from '#lib/anime-status.js';
 
 	/**
 	 * @type {{
@@ -274,7 +274,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 20px;
-		background: rgb(13 7 16 / 72%);
+		background: rgb(7 10 28 / 72%);
 		backdrop-filter: blur(2px);
 	}
 
@@ -286,7 +286,7 @@
 		padding: 26px;
 		background: linear-gradient(150deg, var(--color-plum), var(--color-void));
 		box-shadow:
-			0 16px 0 rgb(13 7 16 / 45%),
+			0 16px 0 rgb(7 10 28 / 45%),
 			0 0 0 1px color-mix(in srgb, var(--panel-accent) 35%, transparent);
 		color: var(--panel-ink);
 	}
@@ -341,7 +341,7 @@
 		width: 44px;
 		height: 62px;
 		object-fit: cover;
-		border-radius: 4px;
+		border-radius: 16px;
 		flex-shrink: 0;
 	}
 
@@ -364,10 +364,8 @@
 		margin: 0 0 10px;
 		padding: 0;
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
+		font-size: 0.82rem;
 		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
 		color: var(--panel-ink-dim);
 	}
 
@@ -438,9 +436,9 @@
 	.episode-input input[type='number'] {
 		width: 80px;
 		padding: 8px 10px;
-		border-radius: 6px;
+		border-radius: 16px;
 		border: 1px solid var(--panel-accent);
-		background: rgb(13 7 16 / 35%);
+		background: rgb(7 10 28 / 35%);
 		color: var(--panel-ink);
 		font-family: var(--font-mono);
 		font-size: 1rem;
@@ -479,7 +477,7 @@
 		height: 34px;
 		display: grid;
 		place-items: center;
-		border-radius: 6px;
+		border-radius: 16px;
 		border: 1px solid var(--panel-accent);
 		background: transparent;
 		color: var(--panel-ink-dim);
@@ -513,7 +511,7 @@
 	.modal-error {
 		margin: 0 0 16px;
 		padding: 10px 12px;
-		border-radius: 6px;
+		border-radius: 16px;
 		background: color-mix(in srgb, var(--stamp-red) 25%, transparent);
 		color: var(--panel-ink);
 		font-family: var(--font-mono);
@@ -560,7 +558,7 @@
 
 	.btn-ghost {
 		padding: 9px 14px;
-		border-radius: 6px;
+		border-radius: 16px;
 		border: 1px solid var(--panel-accent);
 		background: transparent;
 		color: var(--panel-ink);
@@ -572,7 +570,7 @@
 
 	.btn-danger {
 		padding: 9px 14px;
-		border-radius: 6px;
+		border-radius: 16px;
 		border: 1px solid var(--stamp-red);
 		background: var(--stamp-red-dim);
 		color: var(--panel-ink);

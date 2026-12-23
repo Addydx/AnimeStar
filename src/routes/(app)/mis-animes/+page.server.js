@@ -1,4 +1,5 @@
-import { computeAchievements, computeAnimeStats } from '$lib/server/animeStats';
+import { publicMessage } from '#lib/server/errors.js';
+import { computeAchievements, computeAnimeStats } from '#lib/server/animeStats.js';
 
 const TRACKER_COLUMNS =
 	'anime_id, anime_title, anime_image, status, episodes_watched, genres, updated_at';
@@ -22,7 +23,7 @@ export async function load({ parent, locals: { supabase } }) {
 		.map(({ anime_id, anime_title, anime_image }) => ({ anime_id, anime_title, anime_image }));
 
 	return {
-		trackerError: trackerError?.message ?? '',
+		trackerError: publicMessage(trackerError, 'No se pudo cargar tu lista.'),
 		isEmpty: animeEntries.length === 0,
 		stats,
 		achievements: computeAchievements(animeEntries),

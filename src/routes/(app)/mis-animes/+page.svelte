@@ -33,13 +33,12 @@
 <svelte:window onkeydown={handleCarouselKeydown} />
 
 <svelte:head>
-	<title>Mi Año Otaku — AnimeStar</title>
+	<title>Mi Año Otaku | AnimeStar</title>
 	<meta name="description" content="Tus horas, animes, géneros, rachas y logros en AnimeStar." />
 </svelte:head>
 
 <div class="otaku-year">
 	<header class="page-heading">
-		<span class="eyebrow">Tu historia en AnimeStar</span>
 		<h1>Mi Año Otaku</h1>
 	</header>
 
@@ -48,11 +47,10 @@
 	{:else if data.isEmpty}
 		<section class="empty-state">
 			<div class="empty-orbit" aria-hidden="true">✦</div>
-			<span class="eyebrow">Tu historia empieza aquí</span>
 			<h2>Aún no hay episodios en tu año otaku</h2>
 			<p>
-				Explora el catálogo y empieza a registrar anime. Tus horas, géneros, rachas y logros
-				aparecerán aquí conforme avances.
+				Explora y empieza a registrar anime. Tus horas, géneros, rachas y logros aparecerán aquí
+				conforme avances.
 			</p>
 			<a href="/" class="primary-action">Explorar anime</a>
 		</section>
@@ -159,7 +157,6 @@
 	<section class="achievements" aria-labelledby="achievements-title">
 		<div class="section-heading">
 			<div>
-				<span class="eyebrow">Colección de insignias</span>
 				<h2 id="achievements-title">Tus logros</h2>
 			</div>
 			<span class="achievement-count">
@@ -208,19 +205,12 @@
 		font-size: clamp(2.4rem, 6vw, 4.5rem);
 	}
 
-	.eyebrow,
 	.slide-kicker,
 	.achievement-state,
 	.achievement-count {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
+		font-size: 0.82rem;
 		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.15em;
-	}
-
-	.eyebrow {
-		color: var(--stamp-mustard);
 	}
 
 	.wrapped {
@@ -271,7 +261,7 @@
 		text-align: center;
 		color: var(--panel-ink);
 		overflow: hidden;
-		box-shadow: 0 10px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 		animation: slide-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 	}
 
@@ -290,13 +280,13 @@
 	}
 
 	.slide-completed {
-		background: linear-gradient(160deg, #174044, #4a3b70 60%, #241b3d);
+		background: linear-gradient(160deg, #174044, #4a3b70 60%, #161d42);
 	}
 
 	.slide-genre {
 		background:
 			radial-gradient(circle at 50% 110%, #9c5faa, transparent 50%),
-			linear-gradient(135deg, #241b3d, #503a70);
+			linear-gradient(135deg, #161d42, #503a70);
 	}
 
 	.slide-streak {
@@ -310,7 +300,7 @@
 		display: grid;
 		grid-template-columns: minmax(220px, 0.8fr) minmax(300px, 1.2fr);
 		gap: clamp(24px, 5vw, 64px);
-		background: linear-gradient(145deg, #0d0710, #352450);
+		background: linear-gradient(145deg, #070a1c, #352450);
 		text-align: left;
 	}
 
@@ -368,7 +358,7 @@
 		background: #f4f0fb;
 		font-family: var(--font-body);
 		font-weight: 700;
-		color: #241b3d;
+		color: #161d42;
 		text-decoration: none;
 		cursor: pointer;
 		transition:
@@ -379,7 +369,7 @@
 	.primary-action:hover,
 	.primary-action:focus-visible {
 		transform: translateY(-2px);
-		box-shadow: 0 5px 0 color-mix(in srgb, #0d0710 65%, transparent);
+		box-shadow: var(--shadow);
 	}
 
 	.finale-copy {
@@ -400,9 +390,9 @@
 
 	.cover-collage a {
 		min-width: 0;
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
-		box-shadow: 0 5px 0 rgb(13 7 16 / 45%);
+		box-shadow: var(--shadow);
 		animation: cover-in 0.4s calc(var(--cover-index) * 45ms) ease both;
 	}
 
@@ -432,7 +422,7 @@
 		gap: 18px;
 		padding-top: 24px;
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		color: var(--parchment-dim);
 	}
 
@@ -546,7 +536,7 @@
 		);
 		filter: none;
 		opacity: 1;
-		box-shadow: 0 5px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 	}
 
 	.badge {
@@ -589,7 +579,7 @@
 
 	.notice {
 		padding: 18px;
-		border-radius: 6px;
+		border-radius: 16px;
 		font-family: var(--font-mono);
 		color: var(--parchment-dim);
 		background: var(--ink-800);

@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-	<title>Perfil — AnimeStar</title>
+	<title>Perfil | AnimeStar</title>
 </svelte:head>
 
 <div class="profile" style="--profile-accent: var(--color-magenta)">
@@ -104,10 +104,10 @@
 	</header>
 
 	{#if data.profileError}
-		<p class="notice notice-error">No se pudo cargar tu perfil: {data.profileError}</p>
+		<p class="notice notice-error">{data.profileError}</p>
 	{/if}
 	{#if data.trackerError}
-		<p class="notice notice-error">No se pudo cargar tu catálogo: {data.trackerError}</p>
+		<p class="notice notice-error">{data.trackerError}</p>
 	{/if}
 
 	<dl class="stats">
@@ -142,7 +142,7 @@
 			<h2>Géneros favoritos</h2>
 			<div class="tags">
 				{#each data.stats.favoriteGenres as genre (genre.name)}
-					<span class="tag">{genre.name} · {genre.count}</span>
+					<span class="tag">{genre.name} ({genre.count})</span>
 				{/each}
 			</div>
 		</section>
@@ -151,7 +151,7 @@
 	<section class="saved">
 		<h2>Tus animes guardados</h2>
 		{#if data.savedAnimes.length === 0}
-			<p class="notice">Todavía no guardaste ningún anime — explora el catálogo para empezar.</p>
+			<p class="notice">Todavía no guardas ningún anime. Explora y agrega el primero.</p>
 		{:else}
 			<div class="grid">
 				{#each data.savedAnimes as entry (entry.anime_id)}
@@ -178,7 +178,7 @@
 		gap: 28px;
 		padding: 36px 32px;
 		margin-bottom: 32px;
-		border-radius: 6px;
+		border-radius: 16px;
 		overflow: hidden;
 		background: linear-gradient(
 			135deg,
@@ -186,7 +186,7 @@
 			var(--color-void) 60%,
 			var(--profile-accent) 160%
 		);
-		box-shadow: 0 8px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 	}
 
 	.avatar {
@@ -226,10 +226,10 @@
 	.signout-button {
 		padding: 9px 14px;
 		border: 1px solid var(--panel-accent);
-		border-radius: 4px;
+		border-radius: 16px;
 		background: transparent;
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		font-weight: 600;
 		color: var(--panel-ink);
 		cursor: pointer;
@@ -263,7 +263,7 @@
 
 	.joined {
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		color: var(--panel-ink-dim);
 		margin: 0 0 12px;
 	}
@@ -273,7 +273,7 @@
 		border: none;
 		padding: 0;
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.82rem;
 		text-decoration: underline;
 		color: var(--panel-accent);
 		cursor: pointer;
@@ -306,16 +306,14 @@
 
 	.stats > div {
 		background: var(--ink-800);
-		border-radius: 4px;
+		border-radius: 16px;
 		padding: 16px;
 		text-align: center;
 	}
 
 	.stats dt {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: 0.82rem;
 		/* stamp-mustard, no profile-accent: color-magenta sobre --ink-800
 		   fallaba WCAG AA (4.27:1) en modo claro. */
 		color: var(--stamp-mustard);
@@ -350,9 +348,7 @@
 
 	.tag {
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+		font-size: 0.82rem;
 		padding: 4px 12px;
 		border-radius: 12px;
 		border: 1px solid var(--stamp-teal);
@@ -374,9 +370,9 @@
 
 	.sleeve-art {
 		position: relative;
-		border-radius: 4px;
+		border-radius: 16px;
 		overflow: hidden;
-		box-shadow: 0 6px 0 var(--ink-800);
+		box-shadow: var(--shadow);
 		transition:
 			transform 0.15s ease,
 			box-shadow 0.15s ease;
@@ -402,9 +398,7 @@
 		top: 8px;
 		right: 8px;
 		font-family: var(--font-mono);
-		font-size: 0.6rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		font-size: 0.82rem;
 		padding: 2px 8px;
 		border-radius: 10px;
 		background: var(--ink-900);

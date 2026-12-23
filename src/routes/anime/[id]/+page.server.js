@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
-import { getAnimeFullById, searchAnime, AniListError } from '$lib/services/anilist';
-import { saveTrackerEntry, removeTrackerEntry } from '$lib/server/animeTracker';
+import { publicMessage } from '#lib/server/errors.js';
+import { getAnimeFullById, searchAnime, AniListError } from '#lib/services/anilist.js';
+import { saveTrackerEntry, removeTrackerEntry } from '#lib/server/animeTracker.js';
 
 const RECOMMENDATIONS_LIMIT = 8;
 const MAX_COMMENT_LENGTH = 2000;
@@ -40,13 +41,16 @@ async function getRecommendations(anime) {
  * @param {number} animeId
  */
 async function getCommentTree(supabase, animeId) {
+	if (!supabase) return { tree: [], error: '' };
+
 	const { data: rows, error: dbError } = await supabase
 		.from('comments')
 		.select('id, user_id, content, parent_id, created_at')
 		.eq('anime_id', animeId)
 		.order('created_at', { ascending: true });
 
-	if (dbError) return { tree: [], error: dbError.message };
+	if (dbError)
+		return { tree: [], error: publicMessage(dbError, 'No se pudieron cargar los comentarios.') };
 	if (!rows?.length) return { tree: [], error: '' };
 
 	const userIds = [...new Set(rows.map((r) => r.user_id))];
@@ -60,7 +64,7 @@ async function getCommentTree(supabase, animeId) {
 	const byId = new Map(
 		rows.map((r) => [
 			r.id,
-			{ ...r, username: usernames.get(r.user_id) || 'Usuario del catálogo', replies: [] }
+			{ ...r, username: usernames.get(r.user_id) || 'Usuario de AnimeStar', replies: [] }
 		])
 	);
 
@@ -100,7 +104,7 @@ export async function load({ params, parent, locals: { supabase } }) {
 				.eq('anime_id', id)
 				.maybeSingle();
 			trackerEntry = data ?? null;
-			trackerError = entryError?.message ?? '';
+			trackerError = publicMessage(entryError, 'No se pudo consultar tu lista.');
 		}
 
 		return {
@@ -118,7 +122,7 @@ export async function load({ params, parent, locals: { supabase } }) {
 		if (err instanceof AniListError && err.status === 404) {
 			error(404, 'Anime no encontrado');
 		}
-		error(502, err instanceof Error ? err.message : 'No se pudo cargar el anime desde AniList');
+		error(502, publicMessage(err, 'No se pudo cargar este anime. Inténtalo en un momento.'));
 	}
 }
 
@@ -129,6 +133,7 @@ export const actions = {
 		if (!user) return fail(401, { message: 'Inicia sesión para comentar' });
 
 		const animeId = Number(params.id);
+		if (!Number.isInteger(animeId) || animeId <= 0) return fail(400, { message: 'Anime inválido' });
 		const formData = await request.formData();
 		const content = String(formData.get('content') ?? '').trim();
 		const parentIdRaw = formData.get('parentId');
@@ -146,7 +151,8 @@ export const actions = {
 			parent_id: parentId
 		});
 
-		if (dbError) return fail(500, { message: dbError.message });
+		if (dbError)
+			return fail(500, { message: publicMessage(dbError, 'No se pudo publicar tu comentario.') });
 		return { success: true };
 	},
 
@@ -165,7 +171,8 @@ export const actions = {
 			.eq('user_id', user.id)
 			.select('id');
 
-		if (dbError) return fail(500, { message: dbError.message });
+		if (dbError)
+			return fail(500, { message: publicMessage(dbError, 'No se pudo borrar el comentario.') });
 		if (!data?.length) return fail(404, { message: 'Comentario no encontrado o ya eliminado' });
 		return { success: true };
 	},

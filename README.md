@@ -1,46 +1,66 @@
-# sv
+<div align="center">
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+# AnimeStar ✨
 
-## Creating a project
+**Cada anime es una estrella.** Descubre series, mira qué se estrena hoy y arma tu propia constelación.
 
-If you're seeing this, you've probably already done this step. Congrats!
+![SvelteKit](https://img.shields.io/badge/SvelteKit-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/K3s-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
 
-```sh
-# create a new project in the current directory
-npx sv create
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/portada-claro.png">
+  <img src="docs/portada-oscuro.png" alt="Portada de AnimeStar: los anime populares flotan como estrellas y se unen por género" width="900">
+</picture>
 
-# create a new project in my-app
-npx sv create my-app
-```
+</div>
 
-## Developing
+## Qué puedes hacer
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+- 🌌 **Explorar el cielo:** las líneas unen los anime que comparten género. Las estrellas se arrastran y se abren con un toque.
+- 📅 **Ver los estrenos** de la semana en tu hora local.
+- 🔎 **Buscar** y consultar la ficha, el tráiler y los episodios de cada serie.
+- ⭐ **Llevar tu lista** con episodios vistos, calificación y estadísticas (con cuenta).
+- 🌗 **Cambiar de cielo:** noche estrellada o día con pétalos.
 
-```sh
+<img src="docs/estrenos.png" alt="Calendario de estrenos por día y hora" width="900">
+
+## Tecnología
+
+| Parte           | Con qué                                 |
+| --------------- | --------------------------------------- |
+| Aplicación      | SvelteKit 3, Svelte 5, Node 22          |
+| Cuentas y datos | Supabase (Auth y Postgres)              |
+| Catálogo        | API de AniList; noticias de MyAnimeList |
+| Despliegue      | Docker, GitHub Actions, K3s con Fleet   |
+
+## Correrlo en tu máquina
+
+Necesitas Node 22.17 o superior.
+
+```bash
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+Sin más configuración funciona como catálogo. Para activar cuentas, listas y comentarios, copia `.env.example` a `.env` y pon los datos de tu proyecto de Supabase.
 
-To create a production version of your app:
+| Comando         | Para qué                 |
+| --------------- | ------------------------ |
+| `npm test`      | Pruebas                  |
+| `npm run lint`  | Revisar el formato       |
+| `npm run build` | Compilar para producción |
 
-```sh
-npm run build
-```
+## Seguridad
 
-You can preview the production build with `npm run preview`.
+- Cada PR pasa por Gitleaks (claves), Trivy (dependencias e imagen), pruebas y un arranque real del contenedor.
+- La imagen corre sin root, con el sistema de archivos de solo lectura, y se firma con Cosign.
+- La app envía una política de contenido estricta y no muestra errores internos.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+¿Encontraste una falla? Repórtala en privado desde la pestaña [Security](https://github.com/Addydx/AnimeStar/security).
 
-## Google OAuth consent screen (manual setup)
+## Créditos
 
-While the Google Cloud OAuth client is in **Testing** mode, only accounts explicitly added as test users can complete login — everyone else gets blocked by Google before reaching this app. This is manual, in Google Cloud Console:
+Datos e imágenes de [AniList](https://anilist.co) y noticias de [MyAnimeList](https://myanimelist.net). Las portadas pertenecen a sus autores.
 
-- **APIs & Services → OAuth consent screen → Audience → Test users → Add users**, and add each Google account that needs to log in during development.
-- To open login to any Google account, switch the consent screen from **Testing** to **In production** (**APIs & Services → OAuth consent screen → Publishing status → Publish app**). For scopes beyond the basic ones used here (`openid`, `profile`, `email`), Google may require app verification before allowing production traffic — not needed for this app's current scopes.
-- Either way, **APIs & Services → Credentials → OAuth client** must have the exact `redirect_uri` your deployment uses under **Authorized redirect URIs** (e.g. `http://localhost:5173/auth/callback/google` for local dev), or login fails with `redirect_uri_mismatch`.
+Hecho por [Alex Méndez](https://addydx.com). Código con licencia [MIT](LICENSE).

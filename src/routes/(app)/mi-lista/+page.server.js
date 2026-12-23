@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
-import { computeAnimeStats, computeMonthlyActivity } from '$lib/server/animeStats';
-import { saveTrackerEntry, removeTrackerEntry } from '$lib/server/animeTracker';
+import { publicMessage } from '#lib/server/errors.js';
+import { computeAnimeStats, computeMonthlyActivity } from '#lib/server/animeStats.js';
+import { saveTrackerEntry, removeTrackerEntry } from '#lib/server/animeTracker.js';
 
 const LIST_COLUMNS =
 	'anime_id, anime_title, anime_image, status, episodes_watched, rating, total_episodes, genres, updated_at';
@@ -19,7 +20,7 @@ export async function load({ parent, locals: { supabase } }) {
 
 	return {
 		entries,
-		error: dbError?.message ?? '',
+		error: publicMessage(dbError, 'No se pudo cargar tu lista.'),
 		stats: computeAnimeStats(entries),
 		monthlyActivity: computeMonthlyActivity(entries)
 	};

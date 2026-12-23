@@ -1,5 +1,5 @@
 /** @type {import('./$types').LayoutServerLoad} */
-export async function load({ locals: { safeGetSession, supabase }, cookies, depends }) {
+export async function load({ locals: { accounts, safeGetSession, supabase }, cookies, depends }) {
 	// invalidate('supabase:auth') (disparado por el listener de
 	// onAuthStateChange en +layout.svelte) solo re-ejecuta loads que
 	// declaran esta dependencia explícitamente. Sin esto, tras iniciar
@@ -21,6 +21,7 @@ export async function load({ locals: { safeGetSession, supabase }, cookies, depe
 	}
 
 	return {
+		accounts,
 		session,
 		user,
 		profile,

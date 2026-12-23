@@ -1,14 +1,15 @@
 import { redirect } from '@sveltejs/kit';
+import { safePath } from '#lib/safe-path.js';
 
 /** @type {import('./$types').RequestHandler} */
 export const GET = async ({ url, locals: { supabase } }) => {
 	const code = url.searchParams.get('code');
-	const next = url.searchParams.get('next') ?? '/';
+	if (!supabase) redirect(303, '/');
 
 	if (code) {
 		const { error } = await supabase.auth.exchangeCodeForSession(code);
 		if (!error) {
-			redirect(303, next.startsWith('/') ? next : '/');
+			redirect(303, safePath(url.searchParams.get('next')));
 		}
 	}
 
